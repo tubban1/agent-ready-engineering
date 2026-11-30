@@ -1,0 +1,20 @@
+{
+  "schema": "are.case-history-manifest.v1",
+  "case_id": "solarstorm-2026-11-16",
+  "baseline": {
+    "date": "2026-11-16",
+    "public_report": "docs/cases/solarstorm-2026-11-16.md",
+    "public_report_sha256": "9781c02e1629a42a2d51f94e04255a26b8f05291a85ed7b4ac17248ffe8130eb",
+    "machine_case": "docs/cases/data/solarstorm.json",
+    "machine_case_sha256": "10468edc8de7d21c40f0d598df2b09eb7e563eb213b2205aa82280ce817a1b17",
+    "criteria_profile": "historical_manual_39_scenario_checklist",
+    "original_counts": {
+      "PASS": 4,
+      "FAIL": 2,
+      "NOT_APPLICABLE": 10,
+      "NOT_VERIFIED": 23
+    }
+  },
+  "addenda": [],
+  "note": "Published original case checksum only; external 30 Nov replay is LOCAL PRIVATE pending independent evidence and authorization."
+}

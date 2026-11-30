@@ -1,9 +1,10 @@
-// ARE V5.3: semantics and evidence grammar are derived from the canonical 32 product criteria.
+// ARE V5.4: semantics and evidence grammar are derived from the canonical 32 product criteria.
 // This is a structural and reproducibility gate, NOT a claim that assessor-authored
 // evidence proves an external service's truth. Only server-issued captures are attested.
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
+import {createHash} from "node:crypto";
 
-export const EVIDENCE_PROTOCOL="are.evidence.v5.3";
+export const EVIDENCE_PROTOCOL="are.evidence.v5.4";
 export const RAW_OBSERVATION_PROTOCOL="mcp.raw-observation.v1";
 // Byte limits, not character counts: preserve full original wire frames without
 // duplicating huge catalogues in the Agent context. Server capture_id rehydrates
@@ -22,6 +23,14 @@ const operators={eq:(x,y)=>x===y,gte:(x,y)=>typeof x==="number"&&Number.isFinite
 const isoDate=x=>nonblank(x,19,36)&&!Number.isNaN(Date.parse(x));
 function parsed(obj){try{return JSON.parse(obj)}catch{return null}}
 function indexEvidence(evidence){return new Map((evidence||[]).filter(a=>nonblank(a?.id)).map(a=>[a.id,a]));}
+// Canonical input-schema hashes identify interface shape, never deployed source code.
+function stableJSON(v){
+ if(Array.isArray(v))return "["+v.map(stableJSON).join(",")+"]";
+ if(record(v))return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stableJSON(v[k])).join(",")+"}";
+ return JSON.stringify(v);
+}
+function digestSchema(schema){return createHash("sha256").update(stableJSON(schema)).digest("hex");}
+
 function isRawCapture(a,{method:expectedMethod,toolName}={}){
  if(!a||a.kind!=="trace")return false;
  const c=parsed(a.content);
@@ -57,7 +66,7 @@ function fromPointer(obj,pointer){
   return {valid:value!==undefined,value};
  }catch{return {valid:false}}
 }
-// V5.3: text/HTTP status/JSON-RPC envelope is transport smoke, NOT a
+// V5.4: text/HTTP status/JSON-RPC envelope is transport smoke, NOT a
 // meaningful independent oracle for a tool's semantic result.
 function substantivePointer(pointer){
  if(!nonblank(pointer,2,240))return false;
@@ -70,10 +79,59 @@ function substantivePointer(pointer){
   /\/result\/(?:structuredContent|data|output|content)\//.test(pointer)&&
   !/\/content\/\d+\/(?:type|annotations)$/.test(pointer);
 }
+// Oracle data-lineage / coverage contract. A matching scalar against the
+// service's *own* incomplete upstream is not an independent business check.
+const WINDOW_TOOL_NAME=/(?:forecast|time[_-]?series|history|historical|aggregate|rolling|hourly|daily|weekly|last[_-]?\d+|\d+[_-]?(?:h|hours|days)|window|peak[_-]?(?:24h|3day)|max[_-]?(?:24h|3day))/i;
+function oracleScope(c,refs){
+ const raw=parsed(refs.get(c.trace_ref)?.content);
+ const name=raw?.request?.params?.name||"";
+ const coverage=c.coverage,lineage=c.lineage;
+ if(!record(lineage)||!nonblank(lineage.evaluated_upstream,8,1000)||
+    !nonblank(lineage.oracle_upstream,8,1000)||
+    !["INDEPENDENT","SHARED_UPSTREAM","UNKNOWN"].includes(lineage.relation)||
+    lineage.relation!=="INDEPENDENT"||
+    lineage.evaluated_upstream===lineage.oracle_upstream)return false;
+ if(!record(coverage)||!["POINT","COLLECTION","WINDOW"].includes(coverage.kind))return false;
+ if(WINDOW_TOOL_NAME.test(name)&&coverage.kind!=="WINDOW")return false;
+ if(coverage.kind==="POINT")
+   return coverage.completeness==="NOT_APPLICABLE"&&nonblank(coverage.reason,12,500);
+ if(!Number.isInteger(coverage.expected_rows)||coverage.expected_rows<1||
+    !Number.isInteger(coverage.observed_rows)||coverage.observed_rows<0||
+    coverage.expected_rows!==coverage.observed_rows||
+    coverage.completeness!=="COMPLETE")return false;
+ if(coverage.kind==="COLLECTION")return true;
+ // Separate raw source snapshot must corroborate the expected slot series.
+ // The snapshot is content-addressed assessor evidence, not server attestation.
+ const snapshot=refs.get(coverage.source_snapshot_ref);
+ const source=snapshot?.kind==="oracle_snapshot"?parsed(snapshot.content):null;
+ if(!record(source)||source.source_url!==lineage.oracle_upstream||
+    !isoDate(source.captured_at)||!Array.isArray(source.expected_timestamps))return false;
+ // Half-open window [start,end); expected 3h blocks must not collapse to one.
+ const start=Date.parse(coverage.window_start),end=Date.parse(coverage.window_end);
+ const step=coverage.step_seconds;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||
+    !Number.isInteger(step)||step<60||step>86400*31)return false;
+ const stepMs=step*1000,span=end-start;
+ if(span%stepMs!==0||span/stepMs!==coverage.expected_rows)return false;
+ if(!Array.isArray(coverage.observed_timestamps)||
+    coverage.observed_timestamps.length!==coverage.observed_rows)return false;
+ if(source.expected_timestamps.length!==coverage.expected_rows)return false;
+ for(const [i,time] of source.expected_timestamps.entries()){
+   if(Date.parse(time)!==start+i*stepMs)return false;
+ }
+ const got=new Set();
+ for(const time of coverage.observed_timestamps){
+   if(typeof time!=="string")return false;
+   const t=Date.parse(time);
+   if(!Number.isFinite(t)||t<start||t>=end||(t-start)%stepMs!==0||got.has(t))return false;
+   got.add(t);
+ }
+ return got.size===coverage.expected_rows;
+}
 function semanticOracle(a,refs,endpoint){
  if(!checkIndependentOracle(a,refs))return false;
  const o=parsed(a.content);
- if(!substantivePointer(o.actual_pointer))return false;
+ if(!oracleScope(o,refs)||!substantivePointer(o.actual_pointer))return false;
  // A provider's own output is not an independent oracle for that same output.
  const observedEndpoint=parsed(refs.get(o.trace_ref)?.content)?.endpoint||endpoint;
  if(o.source===endpoint||o.source===observedEndpoint||
@@ -369,11 +427,11 @@ function checkToolRow(row,i,refs,issue,raw){
 }
 // Metric matches criterion, comparator and observed result. A reviewer must still verify
 // that the declared measurement reflects original evidence rather than a derived narrative.
-export function validateV52(data,{expectedEndpoint="",taskId="",captures=[]}={}){
+export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={}){
  const errors=[],warnings=[];
  const issue=(path,code,message,severity="error")=>(severity==="warning"?warnings:errors).push({path,code,message});
  if(data?.evidence_protocol!==EVIDENCE_PROTOCOL)
-  issue("evidence_protocol","evidence_v5_required","Use only the current V5.3 evidence package; call are_get_task to obtain the contract");
+  issue("evidence_protocol","evidence_v5_required","Use only the current V5.4 evidence package; call are_get_task to obtain the contract");
  if(data?.report?.schema!=="are.assessment.result.v3")
   issue("report.schema","assessment_v2_required","Use current assessment result schema v3 with the ARE criteria.v5.2 version");
  const refs=indexEvidence(data?.evidence_artifacts);
@@ -613,7 +671,27 @@ export function validateV52(data,{expectedEndpoint="",taskId="",captures=[]}={})
  if(!Number.isInteger(metadata.minutes_used)||metadata.minutes_used<0)
   issue("test_metadata.minutes_used","invalid_measured_duration","Record measured duration");
  const toolRows=data.tool_coverage||[];
+ const observedRaw=[...refs.values()].filter(a=>isRawCapture(a)).map(a=>({
+   ref:a.id,content:parsed(a.content),attested:!!a.capture_id
+ }));
+ const firstObserved=observedRaw.map(x=>x.content.observed_at).sort()[0]||null;
+ const lastObserved=observedRaw.map(x=>x.content.observed_at).sort().at(-1)||null;
+ const seenInitialize=observedRaw.find(x=>x.content.request.method==="initialize");
+ const schemaFingerprints=(discovery?.tools||[]).map(tool=>({
+   tool:tool.name,input_schema_sha256:digestSchema(tool.inputSchema)
+ }));
  const metrics={criteria:verdicts,
+   observed_provenance:{
+    endpoint,first_observed_at:firstObserved,last_observed_at:lastObserved,
+    server_reported_version:seenInitialize?.content?.response?.result?.serverInfo?.version||data?.report?.target?.observed_version||null,
+    version_source:seenInitialize?"NATIVE_INITIALIZE":"ASSESSOR_REPORTED",
+    raw_capture_count:observedRaw.length,
+    input_schema_hashes:schemaFingerprints,
+    schema_hash_scope:"INPUT_SCHEMA_ONLY_NOT_DEPLOYED_CODE",
+    deployed_source_binding:"UNVERIFIED",
+    source_revision:binding.verified===true?null:(data?.report?.target?.source_revision||null),
+    source_revision_is_deployment_proof:false
+   },
   transport_successful_tools:toolRows.filter(t=>{
    const r=resultResponse(refs.get(t.trace_ref));return r&&!rawError(r);
   }).length,
@@ -655,7 +733,7 @@ export function mcpEvaluationLifecycle(){
   },
   authorization:"If protected tools require OAuth, record are_request_authorization then trigger native Agent-host connect/reconnect and let the user decide on the official provider consent page. GRANTED in ARE does not mean provider login succeeded. Use existing securely configured API keys only; never paste secrets into ARE, chat, evidence or setup_manifest.",
   smoke_test:"After setup or reconnect, check native initialize, exhaustive tools/list (follow cursors), and at least one explicitly authorized safe real tools/call with original wire request/response and result readback. Prove OAuth via a real authorized tool call. No fabricated PASS based on installation, a configuration file, an HTTP 200 or OAuth GRANTED.",
-  evaluate:"Run authorized safe tool scenarios and at least one real Agent task with an independent Oracle. Track all discovered tools and the V5.1 product criteria, preserve native captures with SHA-256 and checkpoint while in progress. Distinguish vendor defects from setup, auth, host and environmental blockers.",
+  evaluate:"Run authorized safe tool scenarios and at least one real Agent task with an independent Oracle. For time-series outcomes verify the full expected window, record count and missing timestamps, and never use the same incomplete upstream as an independent oracle. Track all discovered tools and the V5.4 product criteria, preserve native captures with SHA-256 and checkpoint while in progress. Distinguish vendor defects from setup, auth, host and environmental blockers.",
   submit:"Call are_validate_assessment and repair genuine validation failures; submit exactly once via are_submit_assessment. This step may record an honestly PARTIAL report, which is NOT a completed test.",
   cleanup:{
    permission:"The task owner permits the Agent to remove ONLY MCP installs and connection entries newly created exclusively for this evaluation, using the recorded setup_manifest, after a completed private submission. This is NOT authority to delete any preexisting installation, user/shared config, packages, worktrees, source files, evidence or other agents' sessions.",
@@ -682,7 +760,7 @@ export function cleanupEligibility(submission){
  };
 }
 
-export function v52EvidenceGuide(){
+export function v54EvidenceGuide(){
  const request={jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"read_info",arguments:{}}};
  const response={jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify({count:2})}]}};
  const traceContent=JSON.stringify({protocol:RAW_OBSERVATION_PROTOCOL,observed_at:"2026-11-20T18:30:00Z",
@@ -717,8 +795,9 @@ export function v52EvidenceGuide(){
    agent_task_artifact:"agent_task artifact content JSON must contain steps:[{trace_ref:'raw-t1'}] pointing to raw tool call evidence",
    source_binding:"Set verified=false and record the provider's published endpoint/source association plus uncertainty. Do not claim verified=true from README, STDIO forwarding, or self-asserted signatures; only a separate trusted deployment-verifier can establish it.",
    accepted_oracle_methods:["external_source","known_fixture","state_readback","independent_calculation"],
-   ingress_gate:"V5.3 requires exact native ingress scope: public remote, OAuth remote and local STDIO MUST be evaluated as separate assigned endpoints. A trace from another ingress cannot prove a PASS or BLOCKED status here.",
-   semantic_oracle_gate:"V5.3 breaking change: a tool PASS requires a substantive expected-vs-actual assertion on domain data from a source distinct from the service being evaluated. content/0/type=text, isError=false, HTTP 200 and other envelope values count ONLY as transport smoke. FAIL must have a real MCP error or a substantive wrong-result oracle.",
+   ingress_gate:"V5.4 requires exact native ingress scope: public remote, OAuth remote and local STDIO MUST be evaluated as separate assigned endpoints. A trace from another ingress cannot prove a PASS or BLOCKED status here.",
+   oracle_completeness_gate:"V5.4: every Oracle declares a distinct upstream source and data coverage. Aggregate/time-window tools require independently justified expected time slots vs observed slots; missing rows, unaligned windows, source shared with the target, or unknown lineage reject tool PASS. Agent assertions are not external attestation.",
+   semantic_oracle_gate:"V5.4 breaking change: a tool PASS requires a substantive expected-vs-actual assertion on domain data from a source distinct from the service being evaluated. content/0/type=text, isError=false, HTTP 200 and other envelope values count ONLY as transport smoke. FAIL must have a real MCP error or a substantive wrong-result oracle.",
    blocked_status_gate:"BLOCKED_DESIGN and BLOCKED_ENVIRONMENT must cite a native tools/call to that very tool and an actual MCP error describing a blocker. Successful response + Agent narrative of missing browser/runtime is rejected.",
    decisive_criteria_gate:"MCP-L2-C1 needs valid_input and invalid_type; MCP-L3-S4 needs missing_field and corrected_retry; MCP-L2-I1 requires explicit before/after state-readback, MCP-L2-O2 multi-step Agent goal + substantive oracle, MCP-L4-R4 requires provider guide documentation beyond a tool call. All PASS need content-specific raw assertions.",
    cannot_prove:"Raw field assertions can be recomputed, but ARE cannot automatically determine if a chosen case covers every semantic requirement or verify external expected truth. Agent-authored JSON plus SHA-256 is not an independent network trace. ARE-assisted capture can independently attest no-auth read-only observations. OAuth/STDIO and source build provenance require human adjudication.",

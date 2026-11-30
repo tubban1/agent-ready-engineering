@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {preflightAssessment} from "./evidence-validation.mjs";
 import {PRODUCT_CHECKS,validateSubmission} from "./index.mjs";
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
-import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL} from "./evaluation-contract-v53.mjs";
+import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL} from "./evaluation-contract-v54.mjs";
 import {taskAgentAction,TASK_READ_SQL,TASK_SUBMIT_SQL} from "./task-service.mjs";
 import {CAPTURE_READ_SQL} from "./capture-v5.mjs";
 const sha=x=>createHash("sha256").update(x).digest("hex");
@@ -28,6 +28,9 @@ export function samplePackage(){
    {content:[{type:"text",text:JSON.stringify({total:2})}],isError:false}));
  const oracle=artifact("oracle-models","oracle",{method_description:"Recompute count from an independently recorded known fixture",
    source:"https://example.org/independent-qa-fixture-v1",trace_ref:"raw-tool",
+   lineage:{evaluated_upstream:"https://www.etuki.com/model-service",
+    oracle_upstream:"https://example.org/independent-qa-fixture-v1",relation:"INDEPENDENT"},
+   coverage:{kind:"COLLECTION",expected_rows:2,observed_rows:2,completeness:"COMPLETE"},
    actual_pointer:"/result/content/0/text#/total",expected:2,actual:2,
    comparison:{operator:"eq",passed:true}},{oracle_method:"known_fixture"});
  const initialCheck=artifact("raw-prior-check","trace",traceData(3,"tools/call",
@@ -56,7 +59,7 @@ export function samplePackage(){
   if(!applicable)return {...base,status:"NOT_APPLICABLE",reason:"Observed project contract does not meet the required applies_when fact conditions."};
   return {...base,status:"NOT_TESTED",reason:"Fixture does not execute this applicable criterion; reviewer must not infer PASS."};
  });
- return {evidence_protocol:"are.evidence.v5.3",cohort_id:cohort,repository_key:repo,
+ return {evidence_protocol:"are.evidence.v5.4",cohort_id:cohort,repository_key:repo,
   summary:"Fixture-only assessment, not an external vendor verdict",
   source_binding:{verified:false,reason:"Vendor documentation associates endpoint with repo, but live binary source commit is not proven"},
   contact_route:{url:"https://github.com/"+repo},recommendations:[],
@@ -68,7 +71,7 @@ export function samplePackage(){
   agent_tasks:[{goal:"Compare returned models against independent test fixture",
    trace_ref:task.id,oracle_ref:oracle.id,authorized:true,status:"PASS",oracle_verified:true,agent:"test-agent"}],
   report:{schema:"are.assessment.result.v3",mode:"ARE_INDEPENDENT",track:"product",
-   criteria_version:"are.criteria.v5.3",certification:false,maturity_level:null,public_release_authorized:false,
+   criteria_version:"are.criteria.v5.4",certification:false,maturity_level:null,public_release_authorized:false,
    target:{id:repo,source_revision:rev,observed_version:"1.0.2",owner_organization:"Etuki Gate Org",endpoint},
    assessor:{id:"colleague-01",organization:"ARE Research"},findings}};
 }
@@ -405,7 +408,7 @@ test("V5.2 old evidence protocol and result schema are rejected without compatib
  const x=samplePackage();x.evidence_protocol="are.evidence.v5";
  let r=preflightAssessment(x,config);
  assert.equal(r.valid,false);
- x.evidence_protocol="are.evidence.v5.3";x.report.schema="are.assessment.result.v2";
+ x.evidence_protocol="are.evidence.v5.4";x.report.schema="are.assessment.result.v2";
  r=preflightAssessment(x,config);
  assert.equal(r.valid,false);
 });
@@ -486,7 +489,7 @@ test("V5.2 preserves measurable experimental data without scoring calibration hy
  assert.equal(result.metrics.criteria.PASS,1);
 });
 
-test("V5.3 evidence gate accepts complete tools/list original wire and hash above 122 KB",()=>{
+test("V5.4 evidence gate accepts complete tools/list original wire and hash above 122 KB",()=>{
  const x=samplePackage(),d=x.evidence_artifacts.find(a=>a.id==="raw-discovery");
  const raw=JSON.parse(d.content);
  raw.response.result.tools[0].description="Large genuine native schema: "+"Q".repeat(135000);
@@ -677,4 +680,63 @@ test("Keelen regression: 47 gateway-blocked references are ONE raw auth call, no
  assert.equal(result.metrics.semantic.unique_endpoint_auth_traces,1);
  assert.equal(result.metrics.semantic.tool_coverage_trace_references,2);
  assert.equal(result.metrics.semantic.raw_tool_traces,3);
+});
+
+test("Solarstorm regression: agreeing scalar values cannot PASS a missing-day window",()=>{
+ const p=samplePackage(),a=p.evidence_artifacts.find(x=>x.id==="oracle-models");
+ const o=JSON.parse(a.content);
+ Object.assign(o,{lineage:{evaluated_upstream:"https://feed.vendor.example/kp-forecast.json",
+   oracle_upstream:"https://forecast.noaa.gov/3-day-text",relation:"INDEPENDENT"},
+  coverage:{kind:"WINDOW",expected_rows:8,observed_rows:1,completeness:"INCOMPLETE",
+   window_start:"2026-11-30T00:00:00Z",window_end:"2026-12-01T00:00:00Z",
+   step_seconds:10800,observed_timestamps:["2026-11-30T00:00:00Z"],source_snapshot_ref:"reference-day"}});
+ a.content=JSON.stringify(o);a.sha256=sha(a.content);
+ const times=Array.from({length:8},(_,i)=>new Date(Date.parse("2026-11-30T00:00:00Z")+i*10800_000).toISOString());
+ p.evidence_artifacts.push(artifact("reference-day","oracle_snapshot",
+  {source_url:o.lineage.oracle_upstream,captured_at:"2026-11-30T00:34:00Z",expected_timestamps:times}));
+ const r=preflightAssessment(p,config);
+ assert.equal(r.valid,false);
+ assert.ok(r.errors.some(x=>x.code==="oracle_not_reproducible"),JSON.stringify(r.errors));
+});
+test("Solarstorm regression: same upstream source is NOT independent even if values match",()=>{
+ const p=samplePackage(),a=p.evidence_artifacts.find(x=>x.id==="oracle-models");
+ const o=JSON.parse(a.content);
+ o.lineage.relation="SHARED_UPSTREAM";
+ o.lineage.oracle_upstream=o.lineage.evaluated_upstream;
+ a.content=JSON.stringify(o);a.sha256=sha(a.content);
+ const r=preflightAssessment(p,config);
+ assert.equal(r.valid,false);
+ assert.ok(r.errors.some(x=>x.code==="semantic_oracle_required"),JSON.stringify(r.errors));
+});
+test("Solarstorm regression: complete independent window with source snapshot can be structurally checked",()=>{
+ const p=samplePackage(),a=p.evidence_artifacts.find(x=>x.id==="oracle-models");
+ const o=JSON.parse(a.content);
+ const start=Date.parse("2026-11-30T00:00:00Z");
+ const times=Array.from({length:2},(_,i)=>new Date(start+i*10800_000).toISOString());
+ o.coverage={kind:"WINDOW",expected_rows:2,observed_rows:2,completeness:"COMPLETE",
+   window_start:"2026-11-30T00:00:00Z",window_end:"2026-11-30T06:00:00Z",
+   step_seconds:10800,observed_timestamps:times,source_snapshot_ref:"complete-ref"};
+ p.evidence_artifacts.push(artifact("complete-ref","oracle_snapshot",
+  {source_url:o.lineage.oracle_upstream,captured_at:"2026-11-30T06:15:00Z",expected_timestamps:times}));
+ a.content=JSON.stringify(o);a.sha256=sha(a.content);
+ const r=preflightAssessment(p,config);
+ assert.equal(r.valid,true,JSON.stringify(r.errors));
+});
+test("Solarstorm regression: input schema fingerprints do not attest deployed source revision",()=>{
+ const p=samplePackage(),r=preflightAssessment(p,config);
+ assert.equal(r.valid,true,JSON.stringify(r.errors));
+ const obs=r.metrics.semantic.observed_provenance;
+ assert.equal(obs.deployed_source_binding,"UNVERIFIED");
+ assert.equal(obs.source_revision_is_deployment_proof,false);
+ assert.equal(obs.input_schema_hashes.length,1);
+ assert.match(obs.input_schema_hashes[0].input_schema_sha256,/^[a-f0-9]{64}$/);
+ assert.equal(obs.schema_hash_scope,"INPUT_SCHEMA_ONLY_NOT_DEPLOYED_CODE");
+ assert.equal(obs.endpoint,endpoint);
+ assert.equal(obs.server_reported_version,"1.0.2");
+});
+test("V5.4 requires new evidence/criteria version; old V5.3 is rejected",()=>{
+ const p=samplePackage();p.evidence_protocol="are.evidence.v5.3";
+ const a=preflightAssessment(p,config);
+ assert.equal(a.valid,false);
+ assert.ok(a.errors.some(x=>x.code==="evidence_v5_required"),JSON.stringify(a.errors));
 });
