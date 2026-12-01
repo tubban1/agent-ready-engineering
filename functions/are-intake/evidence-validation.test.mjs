@@ -7,6 +7,7 @@ import {TASK_CRITERIA} from "./criteria-compact.mjs";
 import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL,validateV54,v54EvidenceGuide} from "./evaluation-contract-v54.mjs";
 import {taskAgentAction,TASK_READ_SQL,TASK_SUBMIT_SQL} from "./task-service.mjs";
 import {CAPTURE_READ_SQL} from "./capture-v5.mjs";
+import {validateCoverage} from "./pipeline-service.mjs";
 const sha=x=>createHash("sha256").update(x).digest("hex");
 const token="aret_"+"B".repeat(43),cohort="ARE100-VALUE-20261115",repo="cooyun/etuki-gate";
 const rev="eae054b5b99568f85879733d15b7206d5af45d1b",endpoint="https://www.etuki.com/api/v1/mcp",taskId="11111111-2222-4333-8444-555555555555";
@@ -862,4 +863,108 @@ test("Vaaya logout and other destructive annotations cannot bypass consent via b
  const result=preflightAssessment(p,config);
  assert.ok(result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(t.id)),
   JSON.stringify(result.errors));
+});
+
+test("Jina regression: raw HTTP documentation is a supported artifact but not itself a normalized MCP-L4-R4 guide",()=>{
+ const p=samplePackage(),guide=v54EvidenceGuide().provider_guide_schema;
+ p.evidence_artifacts.push(guide.raw_artifact);
+ const f=p.report.findings.find(f=>f.check_id==="MCP-L4-R4");
+ f.status="PASS";f.documentation_ref=guide.raw_artifact.id;
+ f.evidence_ref="raw-tool";f.observation={metric:"agent_guide_covers_tools_flows_errors",
+  value:true,evidence_ref:"raw-tool"};
+ f.samples=[{trace_ref:"raw-tool",criterion_id:f.check_id,
+  case_label:"Vendor guide not yet normalized",expected_source:"Provider HTTPS document",
+  assertions:[{pointer:"/result/content/0/text#/total",operator:"eq",expected:2}]},
+  {trace_ref:"raw-prior-check",criterion_id:f.check_id,
+   case_label:"Second local original trace",expected_source:"Provider HTTPS document",
+   assertions:[{pointer:"/result/content/0/text#/total",operator:"eq",expected:2}]}];
+ const result=preflightAssessment(p,config);
+ assert.ok(!result.errors.some(e=>e.code==="bad_artifact_kind"),JSON.stringify(result.errors));
+ assert.ok(result.errors.some(e=>e.code==="provider_guide_summary_required"),JSON.stringify(result.errors));
+ assert.ok(result.errors.some(e=>e.code==="provider_guide_evidence_missing"));
+});
+
+test("Jina regression: full documented provider source_binding with original captured documentation passes R4 guide gate",()=>{
+ const p=samplePackage(),guide=v54EvidenceGuide().provider_guide_schema,
+  f=p.report.findings.find(f=>f.check_id==="MCP-L4-R4");
+ p.evidence_artifacts.push(guide.raw_artifact,guide.summary_artifact);
+ f.status="PASS";f.documentation_ref=guide.summary_artifact.id;f.evidence_ref="raw-tool";
+ f.observation={metric:"agent_guide_covers_tools_flows_errors",
+  value:true,evidence_ref:"raw-tool"};
+ f.samples=["raw-tool","raw-prior-check"].map(trace_ref=>({trace_ref,criterion_id:f.check_id,
+  case_label:"Real read trace with separately cited vendor guide",expected_source:"Pinned provider documentation",
+  assertions:[{pointer:"/result/content/0/text#/total",operator:"eq",expected:2}]}));
+ const result=preflightAssessment(p,config);
+ assert.ok(!result.errors.some(e=>e.code.startsWith("provider_guide_")),JSON.stringify(result.errors));
+ const raw=p.evidence_artifacts.find(x=>x.id===guide.raw_artifact.id);
+ const payload=JSON.parse(raw.content);payload.url="https://unrelated.example.test/guide";
+ raw.content=JSON.stringify(payload);raw.sha256=sha(raw.content);
+ const tampered=preflightAssessment(p,config);
+ assert.ok(tampered.errors.some(e=>e.code==="provider_guide_document_mismatch"),
+  JSON.stringify(tampered.errors));
+});
+
+test("Jina regression: no readOnlyHint can establish real read capability with tool trace AND official documentation",()=>{
+ const p=samplePackage(),disc=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
+  d=JSON.parse(disc.content);
+ delete d.response.result.tools[0].annotations;
+ d.wire_response=JSON.stringify(d.response);
+ disc.content=JSON.stringify(d);disc.sha256=sha(disc.content);
+ const unproven=preflightAssessment(p,config);
+ assert.ok(unproven.errors.some(e=>e.code==="read_capability_needs_semantic_proof"),
+  JSON.stringify(unproven.errors));
+ const rawDoc=artifact("jina-read-provider-doc","documentation",{
+  protocol:"http.document-observation.v1",
+  url:"https://docs.example.test/jina/tools",http_status:200,
+  observed_at:"2026-12-01T00:00:00Z",
+  body:"The vendor guide lists list_supported_models as a safe reading operation, and describes authorized connection, ordinary input parameters, retry rules, and how to recover from a missing input argument."});
+ const guide=artifact("jina-provider-guide","source_binding",{
+  docs_url:"https://docs.example.test/jina/tools",
+  tool_index:["list_supported_models"],
+  workflow_steps:["Connect to authorized MCP endpoint","Read the catalog in a bounded response"],
+  error_recovery:["Correct missing arguments according to the published input schema"],
+  read_only_tools:["list_supported_models"],document_ref:rawDoc.id});
+ p.evidence_artifacts.push(rawDoc,guide);
+ p.test_metadata.applicability_facts.has_read_tools={
+  value:true,evidence_ref:disc.id,read_trace_ref:"raw-tool",documentation_ref:guide.id};
+ const result=preflightAssessment(p,config);
+ assert.ok(!result.errors.some(e=>e.code==="read_capability_needs_semantic_proof"),
+  JSON.stringify(result.errors));
+ p.test_metadata.applicability_facts.has_read_tools.read_trace_ref="raw-discovery";
+ const missingTrace=preflightAssessment(p,config);
+ assert.ok(missingTrace.errors.some(e=>e.code==="read_capability_needs_semantic_proof"));
+});
+
+test("Jina regression: UNKNOWN is a valid but PARTIAL tool verdict for executed calls without independent Oracle",()=>{
+ const p=samplePackage(),tool=p.tool_coverage[0];
+ tool.status="UNKNOWN";tool.reason="The tool returned native data but an independent business oracle is still pending";
+ delete tool.oracle_ref;
+ const r=preflightAssessment(p,config);
+ assert.ok(!r.errors.some(e=>e.code==="unknown_tool_reason_required"),JSON.stringify(r.errors));
+ assert.equal(r.completion.status,"PARTIAL");
+ assert.equal(r.completion.tools_executed,1);
+ assert.equal(r.completion.tools_semantically_scored,0);
+ const cov=validateCoverage(p.tool_coverage,[],1);
+ assert.equal(cov.unknown,1);
+ assert.equal(cov.pass,0);
+ const missingReason=structuredClone(p);delete missingReason.tool_coverage[0].reason;
+ const rr=preflightAssessment(missingReason,config);
+ assert.ok(rr.errors.some(e=>e.code==="unknown_tool_reason_required"));
+ const missingTrace=structuredClone(p);delete missingTrace.tool_coverage[0].trace_ref;
+ const noTrace=preflightAssessment(missingTrace,config);
+ assert.ok(noTrace.errors.some(e=>e.code==="unknown_tool_native_trace_missing"));
+ assert.throws(()=>validateCoverage(missingTrace.tool_coverage,[],1),/invalid_tool_row/);
+});
+
+test("Jina regression: executed native calls are not rewritten as zero when semantic PASS awaits independent Oracle",()=>{
+ const p=samplePackage();
+ p.tool_coverage[0].status="NOT_TESTED";
+ p.tool_coverage[0].reason="Native execution observed; semantic independent Oracle review still pending";
+ const r=preflightAssessment(p,config);
+ assert.equal(r.completion.status,"PARTIAL");
+ assert.equal(r.completion.tools_executed,1);
+ assert.equal(r.completion.tools_semantically_scored,0);
+ const guide=v54EvidenceGuide().provider_guide_schema;
+ assert.equal(guide.raw_artifact.sha256,sha(guide.raw_artifact.content));
+ assert.equal(guide.summary_artifact.sha256,sha(guide.summary_artifact.content));
 });

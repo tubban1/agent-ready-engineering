@@ -39,24 +39,26 @@ export function estimatePlan(tools,auth="UNKNOWN",risk="LOW"){
 export function validateCoverage(rows,blockers=[],count){
  if(!Array.isArray(rows)||rows.length>3000||!Array.isArray(blockers)||blockers.length>100||
    !Number.isInteger(count)||count<0||count>3000||rows.length!==count)fail("invalid_tool_inventory");
- const names=new Set();let pass=0,failed=0,blocked=0,untested=0;
+ const names=new Set();let pass=0,failed=0,blocked=0,untested=0,unknown=0;
  for(const r of rows){
   if(!r||!valid(r.name,160)||names.has(r.name)||
-    !["PASS","FAIL","BLOCKED_AUTH","BLOCKED_DESIGN","BLOCKED_ENVIRONMENT","NOT_TESTED","NOT_APPLICABLE"].includes(r.status)||
+    !["PASS","FAIL","BLOCKED_AUTH","BLOCKED_DESIGN","BLOCKED_ENVIRONMENT","NOT_TESTED","UNKNOWN","NOT_APPLICABLE"].includes(r.status)||
     (r.status==="PASS"&&!valid(r.oracle_ref,250))||
     (r.status==="FAIL"&&!valid(r.trace_ref,250))||
-    (r.status==="NOT_TESTED"&&!valid(r.reason,500))||
+    (["NOT_TESTED","UNKNOWN"].includes(r.status)&&!valid(r.reason,500))||
+    (r.status==="UNKNOWN"&&!valid(r.trace_ref,250))||
     (r.status.startsWith("BLOCKED")&&(!valid(r.trace_ref,250)||!valid(r.reason,500))))fail("invalid_tool_row");
   names.add(r.name);
   if(r.status==="PASS")pass++;else if(r.status==="FAIL")failed++;
   else if(r.status.startsWith("BLOCKED"))blocked++;else if(r.status==="NOT_TESTED")untested++;
+  else if(r.status==="UNKNOWN")unknown++;
  }
  for(const b of blockers){
   if(!["OAUTH","TOOL_DESIGN","RATE_LIMIT","ENVIRONMENT","SAFETY","TIME_BUDGET","UNKNOWN"].includes(b?.cause)||
    !valid(b.reason,500)||!valid(b.trace_ref,250))fail("invalid_blocker");
  }
- return {total:count,pass,failed,blocked,untested,accounted:count-untested,
-  executed:pass+failed,
+ return {total:count,pass,failed,blocked,untested,unknown,accounted:count-untested,
+  executed:pass+failed, // Only semantically scored here; actual native attempts are tracked in V5.4 completion.
   executed_pass_rate:pass+failed?pass/(pass+failed):null};
 }
 export async function ownerAction(path,req,sql,{repoVerify,refill}={}){

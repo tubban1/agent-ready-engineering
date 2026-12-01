@@ -70,7 +70,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  for(let i=0;i<traces.length;i++){
   const a=traces[i],path="evidence_artifacts["+i+"]";
   if(!text(a?.id,3,240)||refs.has(a.id))issue(path+".id","bad_artifact_id","Use unique stable reference IDs");
-  if(!["trace","oracle","oracle_snapshot","source_binding","agent_task","authorization","duration"].includes(a?.kind))issue(path+".kind","bad_artifact_kind","Specify evidence type");
+  if(!["trace","oracle","oracle_snapshot","source_binding","documentation","agent_task","authorization","duration"].includes(a?.kind))issue(path+".kind","bad_artifact_kind","Specify evidence type");
   if(!text(a?.content,20,a?.kind==="trace"?MAX_TRACE_CONTENT_BYTES:12000)||
     a?.kind==="trace"&&Buffer.byteLength(a.content||"","utf8")>MAX_TRACE_CONTENT_BYTES)
    issue(path+".content","missing_primary_material","Attach original trace within the 1.5 MB byte limit, or use a server-issued capture_id-only reference; supporting evidence remains limited to 12 KB");
@@ -188,8 +188,12 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  if(auth.required&&auth.state==="CHALLENGE_RECORDED"&&blockers.some(x=>x.status==="BLOCKED_AUTH"))
   completionReasons.push("PROVIDER_AUTH_OR_EXECUTION_NOT_COMPLETED");
  if(d?.kind!=="MEASURED")completionReasons.push("ACTIVE_TIME_UNMEASURED");
+ const observedToolNames=new Set(verified.metrics.observed_tool_names||[]);
+ const actualToolsAttempted=inventory.filter(t=>!t.status?.startsWith("BLOCKED")&&
+   observedToolNames.has(t.name)).length;
  const completion={status:completionReasons.length?"PARTIAL":"COMPLETE",
-   reasons:[...new Set(completionReasons)],tools_executed:metrics.tools.PASS+metrics.tools.FAIL,
+   reasons:[...new Set(completionReasons)],tools_executed:actualToolsAttempted,
+   tools_semantically_scored:metrics.tools.PASS+metrics.tools.FAIL,
    total_tools:count||0,authorization:auth.state,
    active_minutes:d?.kind==="MEASURED"?d.active_minutes:null,
    time_source:d?.kind==="MEASURED"?d.source:"UNKNOWN",
