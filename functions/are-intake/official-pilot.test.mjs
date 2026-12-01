@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Script} from "node:vm";
+import {officialPilotAction,PILOT_LIST_SQL,PILOT_MY_SQL,PILOT_CLAIM_SQL,PILOT_SUBMIT_SQL} from "./official-pilot.mjs";
+import {withOfficialPilotPage} from "./official-pilot-page.mjs";
+import {pipelinePage} from "./pipeline-page.mjs";
+const session="ares_"+"A".repeat(43);
+const cookie={"cookie":"are_tester="+session,"origin":"https://are.world2.co","content-type":"application/json"};
+const req=(path,body,headers=cookie)=>new Request("https://are.world2.co"+path,{
+ method:body===undefined?"GET":"POST",headers,
+ ...(body===undefined?{}:{body:JSON.stringify(body)})});
+const target={slug:"amap-maps",display_name:"高德地图 MCP",
+ official_source_url:"https://lbs.amap.com/api/mcp-server/gettingstarted",
+ transport_hint:"REMOTE_HTTP",auth_hint:"API_KEY",risk_level:"LOW",
+ claim_expires_at:"2026-12-03T21:00:00Z",claim_id:"ab3b28c4-7a1a-4a1e-bcc2-fabc13e0ac19"};
+test("Public discovery lane includes sourced targets without claiming official formal evidence",async()=>{
+ const run=async sql=>{assert.equal(sql,PILOT_LIST_SQL);return {targets:[target]}};
+ const r=await officialPilotAction("/v3/tester/pilot/targets",req("/v3/tester/pilot/targets"),run);
+ assert.equal(r.status,200);
+ assert.equal(r.data.verified,false);
+ assert.equal(r.data.track,"OFFICIAL_MCP_DISCOVERY");
+ assert.equal(r.data.targets.length,1);
+});
+test("Claim requires a tester browser session",async()=>{
+ const r=await officialPilotAction("/v3/tester/pilot/claim",
+  req("/v3/tester/pilot/claim",{slug:"amap-maps"},{}),async()=>{throw Error("no DB")});
+ assert.equal(r.status,401);
+});
+test("Claim requires same-origin and never issues formal assessment credential",async()=>{
+ const wrong=req("/v3/tester/pilot/claim",{slug:"amap-maps"},{cookie:cookie.cookie,origin:"https://evil.example"});
+ const r=await officialPilotAction("/v3/tester/pilot/claim",wrong,async()=>{throw Error("no SQL")});
+ assert.equal(r.status,403);
+ let values;
+ const valid=await officialPilotAction("/v3/tester/pilot/claim",
+   req("/v3/tester/pilot/claim",{slug:"amap-maps"}),async(sql,args)=>{
+    assert.equal(sql,PILOT_CLAIM_SQL);values=args;return target;
+   });
+ assert.equal(valid.status,200);
+ assert.equal(values[1],"amap-maps");
+ assert.equal(valid.data.not_full_assessment,true);
+ assert.equal(valid.data.task_token,undefined);
+ assert.match(valid.data.instructions,/not|NOT|32/);
+});
+test("Preflight submission stores scoped unknown outcomes without inventing PASS",async()=>{
+ let saved=null;
+ const body={slug:"amap-maps",report:{
+  connection_status:"AUTH_REQUIRED",transport_observed:"HTTP",tools_list_status:"BLOCKED_AUTH",
+  observed_tool_names:[],evidence_links:["https://lbs.amap.com/api/mcp-server/gettingstarted"],
+  notes:"Official endpoint requires an API key; actual tools/list not observed."}};
+ const res=await officialPilotAction("/v3/tester/pilot/submit",req("/v3/tester/pilot/submit",body),
+  async(sql,args)=>{assert.equal(sql,PILOT_SUBMIT_SQL);saved=JSON.parse(args[2]);return target});
+ assert.equal(res.status,200);
+ assert.equal(saved.scope,"DISCOVERY_NOT_32_CRITERIA");
+ assert.equal(saved.independent_verification,"NOT_YET_REVIEWED");
+ assert.equal(res.data.formal_32_check_complete,false);
+});
+test("Never collect API keys, Bearer secrets or private data in preflight reports",async()=>{
+ const r=await officialPilotAction("/v3/tester/pilot/submit",
+  req("/v3/tester/pilot/submit",{slug:"amap-maps",report:{
+   connection_status:"CONNECTED",transport_observed:"HTTP",tools_list_status:"OBSERVED",
+   observed_tool_names:["get_route"],evidence_links:[],
+   notes:"Authorization: Bearer sk_"+"1".repeat(55)}}),
+  async()=>{throw Error("no database write")}).catch(e=>e);
+ assert.equal(r.code,"credentials_not_allowed_in_pilot_report");
+});
+test("Browser page integrates official claim UI and preserves formal task claim mechanism",()=>{
+ const html=withOfficialPilotPage(pipelinePage());
+ assert.match(html,/officialPilotSection/);
+ assert.match(html,/正式评测任务/);
+ assert.match(html,/OFFICIAL_MCP_DISCOVERY|官方 MCP 预检任务/);
+ const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+ new Script(js);
+ assert.match(js,/\/v3\/tester\/pilot\/claim/);
+ assert.match(js,/\/v3\/tester\/claim/);
+});
+test("Preflight SQL is segregated from formal ARE eligibility and imposes 3-slot cap",()=>{
+ assert.match(PILOT_CLAIM_SQL,/FOR UPDATE OF t SKIP LOCKED/);
+ assert.match(PILOT_CLAIM_SQL,/private_assessment_tasks/);
+ assert.match(PILOT_CLAIM_SQL,/report_at IS NULL/);
+ assert.match(PILOT_CLAIM_SQL,/claim_expires_at/);
+ assert.doesNotMatch(PILOT_CLAIM_SQL,/decision='ELIGIBLE'/);
+});
+
+test("Production handler exposes pilot listing and claim without owner bearer",async()=>{
+ const {makeHandler}=await import("./index.mjs");
+ const handler=makeHandler({sql:async (query,args)=>{
+  if(query===PILOT_LIST_SQL)return {targets:[target]};
+  if(query===PILOT_CLAIM_SQL)return target;
+  throw Error("unhandled SQL "+query.slice(0,100));
+ },env:{ARE_INTAKE_OWNER_HASH:"f".repeat(64)}});
+ const listing=await handler(req("/v3/tester/pilot/targets",undefined,{}));
+ assert.equal(listing.status,200);
+ assert.equal((await listing.json()).targets.length,1);
+ const claim=await handler(req("/v3/tester/pilot/claim",{slug:"amap-maps"}));
+ assert.equal(claim.status,200);
+ const body=await claim.json();
+ assert.equal(body.target.slug,"amap-maps");
+ assert.equal(body.not_full_assessment,true);
+});
+test("Production board actually renders claimable pilot lane",async()=>{
+ const {makeHandler}=await import("./index.mjs");
+ const handler=makeHandler({sql:async()=>{throw Error("no SQL")},env:{}});
+ const html=await (await handler(req("/v3/board",undefined,{}))).text();
+ assert.match(html,/官方 MCP 预检任务/);
+ assert.match(html,/\/v3\/tester\/pilot\/claim/);
+});
