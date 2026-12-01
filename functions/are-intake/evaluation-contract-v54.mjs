@@ -183,14 +183,38 @@ function toolErrorDiagnostic(r){
  const error=r?.response?.error,items=r?.response?.result?.content||[];
  return JSON.stringify(error||"")+" "+items.map(c=>c?.text||"").join(" ").slice(0,5000);
 }
-function actualDocument(refs,id){
- const a=refs.get(id),doc=a&&parsed(a.content);
- if(a?.kind!=="source_binding"||!record(doc)||!nonblank(doc.docs_url,12,450)||
-  !/^https:\/\//.test(doc.docs_url)||!Array.isArray(doc.tool_index)||!doc.tool_index.length||
-  !Array.isArray(doc.workflow_steps)||doc.workflow_steps.length<2||
-  !Array.isArray(doc.error_recovery)||!doc.error_recovery.length)return false;
- return true;
+// MCP-L4-R4 needs a normalized provider-authored guide record, not an
+// unrelated successful tools/call or an unparsed raw web page. The raw source
+// may be attached separately with kind=documentation, and cross-checked when
+// the guide provides document_ref. Human review still judges source authority.
+function guideProblem(refs,id){
+ const guide=refs.get(id),doc=guide&&parsed(guide.content);
+ if(!guide)return {field:"documentation_ref",code:"provider_guide_reference_missing",
+  message:"Reference a source_binding artifact containing docs_url, tool_index, workflow_steps and error_recovery."};
+ if(guide.kind==="documentation")return {field:"documentation_ref",code:"provider_guide_summary_required",
+  message:"Raw documentation is supporting evidence, not a normalized guide. Add a source_binding summary with docs_url, tool_index, workflow_steps and error_recovery; set documentation_ref to the summary id, optionally attach document_ref pointing to the raw documentation."};
+ if(guide.kind!=="source_binding"||!record(doc))return {field:"documentation_ref",code:"provider_guide_kind_invalid",
+  message:"documentation_ref must point to a structured source_binding artifact, not a trace or an unparsed document."};
+ const fields=[
+  ["docs_url",/^https:\/\//.test(doc.docs_url||"")&&nonblank(doc.docs_url,12,450)],
+  ["tool_index",Array.isArray(doc.tool_index)&&doc.tool_index.length>0&&doc.tool_index.every(x=>nonblank(x,1,200))],
+  ["workflow_steps",Array.isArray(doc.workflow_steps)&&doc.workflow_steps.length>=2&&doc.workflow_steps.every(x=>nonblank(x,6,500))],
+  ["error_recovery",Array.isArray(doc.error_recovery)&&doc.error_recovery.length>0&&doc.error_recovery.every(x=>nonblank(x,6,500))]
+ ];
+ for(const [field,valid] of fields)if(!valid)return {field:"documentation_ref."+field,code:"provider_guide_field_invalid",
+  message:"The provider guide source_binding is missing a valid "+field+". Record the provider's actual guide; do not invent workflows."};
+ if(doc.document_ref){
+  const raw=refs.get(doc.document_ref),content=raw&&parsed(raw.content);
+  if(raw?.kind!=="documentation"||!record(content)||
+     content.protocol!=="http.document-observation.v1"||
+     content.url!==doc.docs_url||content.http_status!==200||
+     !isoDate(content.observed_at)||!nonblank(content.body,100,12000))
+   return {field:"documentation_ref.document_ref",code:"provider_guide_document_mismatch",
+     message:"document_ref must link an original documentation artifact with protocol=http.document-observation.v1, matching HTTPS url, observed_at, status 200 and captured body."};
+ }
+ return null;
 }
+function actualDocument(refs,id){return guideProblem(refs,id)===null;}
 function checkIndependentOracle(a,refs){
  if(!a||a.kind!=="oracle"||!method(a.oracle_method))return false;
  const c=parsed(a.content);
@@ -365,9 +389,23 @@ function factValue(name,data,refs,issue){
     return {known:false};
    }
    if(item.value===true&&!declaredReadonly){
-    issue("test_metadata.applicability_facts.has_read_tools","read_capability_needs_semantic_proof",
-      "A read-like tool name alone does not prove semantic safety; cite a real operation or trusted vendor documentation rather than asserting readOnlyHint=true.");
-    return {known:false};
+    const trace=resultResponse(refs.get(item.read_trace_ref));
+    const toolName=trace?.request?.params?.name;
+    const doc=parsed(refs.get(item.documentation_ref)?.content);
+    const original=parsed(refs.get(doc?.document_ref)?.content);
+    const documented=actualDocument(refs,item.documentation_ref)&&
+      !!doc?.document_ref&&typeof original?.body==="string"&&original.body.includes(toolName)&&
+      Array.isArray(doc?.read_only_tools)&&doc.read_only_tools.includes(toolName)&&
+      doc.tool_index.includes(toolName);
+    const readOperation=typeof toolName==="string"&&
+      /^(?:get|list|read|fetch|search|query|lookup|inspect|retrieve|describe)(?:_|[A-Z]|$)/i.test(toolName);
+    const actualRead=trace?.endpoint===data.report?.target?.endpoint&&
+      readOperation&&!rawError(trace)&&discovery.tools.some(t=>t.name===toolName);
+    if(!documented||!actualRead){
+     issue("test_metadata.applicability_facts.has_read_tools","read_capability_needs_semantic_proof",
+       "Missing readOnlyHint is UNKNOWN, not false. To prove has_read_tools=true without annotations, keep evidence_ref=original tools/list and provide read_trace_ref to a native successful read/get/search tool plus documentation_ref to a provider source_binding listing that tool in read_only_tools and tool_index, linked to an original documentation capture containing the tool name. Tool names alone or a self-asserted flag are insufficient; reviewer must inspect the source.");
+     return {known:false};
+    }
    }
   }else if(flags.every(v=>typeof v==="boolean")){
    const expected=flags.some(v=>v===false);
@@ -502,6 +540,14 @@ function checkToolRow(row,i,refs,issue,raw){
     "For per-tool auth blocking the trace must call that exact native tool; a different tool's 401 is not evidence.");
   // ENDPOINT means the gateway rejected a representative call. No claim that
   // each listed tool was individually invoked; review coverage remains PARTIAL.
+ }
+ if(row?.status==="UNKNOWN"){
+  if(!nonblank(row.reason,8,500))
+   issue(path+".reason","unknown_tool_reason_required",
+     "An executed but semantically unverified tool is UNKNOWN; explain the missing independent truth. UNKNOWN never counts as a semantic PASS.");
+  if(!isRawCapture(refs.get(row.trace_ref),{method:"tools/call",toolName:row.name}))
+   issue(path+".trace_ref","unknown_tool_native_trace_missing",
+     "UNKNOWN means an observed tool call with unresolved semantics: provide its actual native tools/call trace. Use NOT_TESTED if no original call was observed.");
  }
  if(["PASS","FAIL"].includes(row?.status)){
   const trace=refs.get(row.trace_ref);
@@ -641,9 +687,12 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
    // Universal criterion obligations, not project-specific exceptions.
    // These are predeclared in the 32-check protocol and must be evident in
    // the same report; tagging a successful unrelated tool cannot satisfy them.
-   if(f.status==="PASS"&&rule.id==="MCP-L4-R4"&&!actualDocument(refs,f.documentation_ref))
+   if(f.status==="PASS"&&rule.id==="MCP-L4-R4"&&!actualDocument(refs,f.documentation_ref)){
+    const detail=guideProblem(refs,f.documentation_ref);
+    issue(path+"."+detail.field,detail.code,detail.message);
     issue(path+".documentation_ref","provider_guide_evidence_missing",
-     "Agent guidance PASS requires separately sourced vendor tool index, workflow steps and error-recovery documentation, not a successful audit_page or other unrelated MCP tool response.");
+     "Agent guidance PASS requires separately sourced vendor tool index, workflow steps and error-recovery documentation, not an unparsed page or unrelated MCP tool response. See the detailed provider_guide_* error.");
+   }
    if(f.status==="PASS"&&rule.id==="MCP-L2-I1"){
     const before=f.state_before,after=f.state_after;
     const a=before&&resultResponse(refs.get(before.trace_ref));
@@ -801,6 +850,9 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
   semantic_oracle_tools:toolRows.filter(t=>t.status==="PASS"&&
    semanticOracle(refs.get(t.oracle_ref),refs,endpoint)).length,
   raw_tool_traces:[...refs.values()].filter(a=>isRawCapture(a,{method:"tools/call"})).length,
+  observed_tool_names:[...new Set([...refs.values()].filter(a=>isRawCapture(a,{method:"tools/call"}))
+    .map(a=>parsed(a.content)).filter(c=>c.endpoint===endpoint&&nonblank(c.request.params?.name))
+    .map(c=>c.request.params.name))],
   tool_coverage_trace_references:toolRows.filter(t=>isRawCapture(refs.get(t.trace_ref))).length,
   endpoint_auth_inferred_tools:toolRows.filter(t=>t.status==="BLOCKED_AUTH"&&t.blocking_scope==="ENDPOINT").length,
   unique_endpoint_auth_traces:new Set(toolRows.filter(t=>t.status==="BLOCKED_AUTH"&&t.blocking_scope==="ENDPOINT").map(t=>t.trace_ref)).size,
@@ -881,6 +933,15 @@ export function v54EvidenceGuide(){
  const snapshotContent=JSON.stringify({source_url:"https://independent.example.test/fixture/count",
    captured_at:"2026-11-30T06:15:00Z",
    expected_timestamps:["2026-11-30T00:00:00Z","2026-11-30T03:00:00Z"]});
+ const guideSummaryContent=JSON.stringify({docs_url:"https://docs.example.test/agent-guide",
+   tool_index:["read_info"],
+   workflow_steps:["Connect to the official MCP endpoint","Call read_info and inspect the returned value"],
+   error_recovery:["If the tool rejects an argument, inspect schema and retry with the documented format"],
+   read_only_tools:["read_info"],document_ref:"vendor-raw-guide"});
+ const guideRawContent=JSON.stringify({protocol:"http.document-observation.v1",
+   url:"https://docs.example.test/agent-guide",http_status:200,
+   observed_at:"2026-12-01T00:00:00Z",
+   body:"Example only: vendor docs list read_info, connection steps, and error recovery. Replace with the complete original provider documentation text."});
  return {protocol:EVIDENCE_PROTOCOL,report_schema:"are.assessment.result.v3",
    evaluation_lifecycle:mcpEvaluationLifecycle(),
    statuses:[...status],tool_statuses:[...toolStatus],applicability_facts:FACT_NAMES,
@@ -915,6 +976,19 @@ export function v54EvidenceGuide(){
        provenance:"Illustrative independent reference; replace with real evidence"}
    },
    oracle_error_guidance:"Validation returns field-level oracle_* issue codes alongside oracle_not_reproducible. Fix the first specific issue, do not brute-force arbitrary JSON field names. A syntactically valid oracle is not independent truth or an ARE certification.",
+   provider_guide_schema:{
+     summary_artifact:{id:"vendor-guide-summary",kind:"source_binding",
+       content:guideSummaryContent,sha256:evidenceHash(guideSummaryContent),
+       provenance:"Structured extraction from original vendor documentation (requires review)"},
+     raw_artifact:{id:"vendor-raw-guide",kind:"documentation",
+       content:guideRawContent,sha256:evidenceHash(guideRawContent),
+       provenance:"Original captured HTTPS vendor documentation, no credential or private text"},
+     instructions:"Set MCP-L4-R4.documentation_ref to the summary id, never the raw documentation or tools/call trace. Provide sha256 of exact UTF-8 content for both artifacts; a documentation artifact is allowed but is insufficient alone to PASS R4. When supplied, document_ref must match the raw source URL and native observation format. Full R4 PASS also needs criterion samples and measured assertions."
+   },
+   read_capability_without_annotations:"If tools/list omits readOnlyHint, do not assert has_read_tools=false or invent hints. For a documented read operation, set applicability_facts.has_read_tools={value:true,evidence_ref:'raw-tools-list',read_trace_ref:'raw-read-call',documentation_ref:'vendor-guide-summary'}. Provide a real successful native read call, a provider guide listing the exact tool in read_only_tools and tool_index, link a matching original provider documentation artifact with the named tool in the captured body, and retain the original tools/list. This establishes a reviewable read-capability claim, not proof that unrelated tools have no side effects.",
+   incomplete_agent_task:{goal:"Document the genuine multi-tool attempt while independent verification remains pending",
+     trace_ref:"agent-task-evidence",status:"NOT_TESTED",authorized:true,agent:"Agent host and version",
+     oracle_verified:false,reason:"Independent final-result Oracle is not yet established"},
    task:{goal:"Safely retrieve and verify one real result",status:"PASS",authorized:true,agent:"Agent name and version",
      trace_ref:"agent-task-evidence",oracle_ref:"oracle-1",oracle_verified:true},
    agent_task_artifact:"agent_task artifact content JSON must contain steps:[{trace_ref:'raw-t1'}] pointing to raw tool call evidence",
@@ -924,7 +998,7 @@ export function v54EvidenceGuide(){
    oracle_completeness_gate:"V5.4: every Oracle declares a distinct upstream source and data coverage. Aggregate/time-window tools require independently justified expected time slots vs observed slots; missing rows, unaligned windows, source shared with the target, or unknown lineage reject tool PASS. Agent assertions are not external attestation.",
    semantic_oracle_gate:"V5.4 breaking change: a tool PASS requires a substantive expected-vs-actual assertion on domain data from a source distinct from the service being evaluated. content/0/type=text, isError=false, HTTP 200 and other envelope values count ONLY as transport smoke. FAIL must have a real MCP error or a substantive wrong-result oracle.",
    blocked_status_gate:"BLOCKED_DESIGN and BLOCKED_ENVIRONMENT must cite a native tools/call to that very tool and an actual MCP error describing a blocker. Successful response + Agent narrative of missing browser/runtime is rejected.",
-   decisive_criteria_gate:"MCP-L2-C1 needs valid_input and invalid_type; MCP-L3-S4 needs missing_field and corrected_retry; MCP-L2-I1 requires explicit before/after state-readback, MCP-L2-O2 multi-step Agent goal + substantive oracle, MCP-L4-R4 requires provider guide documentation beyond a tool call. All PASS need content-specific raw assertions.",
+   decisive_criteria_gate:"MCP-L2-C1 needs valid_input and invalid_type; MCP-L3-S4 needs missing_field and corrected_retry; MCP-L2-I1 requires explicit before/after state-readback, MCP-L2-O2 multi-step Agent goal + substantive oracle, MCP-L4-R4 requires provider guide source_binding documentation_ref with docs_url/tool_index/workflow_steps/error_recovery, optionally a matching raw documentation artifact; all PASS need content-specific raw assertions.",
    cannot_prove:"Raw field assertions can be recomputed, but ARE cannot automatically determine if a chosen case covers every semantic requirement or verify external expected truth. Agent-authored JSON plus SHA-256 is not an independent network trace. ARE-assisted capture can independently attest no-auth read-only observations. OAuth/STDIO and source build provenance require human adjudication.",
    server_captures:"For server-origin trace artifacts, send {id,kind:\"trace\",capture_id} instead of repeating content; the service resolves immutable content/hash/provenance within the assigned task. Client captures require full content and SHA-256. Trace payloads are measured in UTF-8 bytes: single complete native trace up to 1.5 MB, original wire response up to 512 KiB. Prefer capture_id for large server-origin tool inventories so the submitted Agent JSON stays below 1.8 MB.",
    review:"Valid=true means structurally reproducible. READY_FOR_REVIEW is private, not independent certification or authorization for outreach. An Owner must inspect and approve evidence.",
