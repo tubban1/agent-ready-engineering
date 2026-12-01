@@ -7,6 +7,8 @@ import {pipelinePage} from "./pipeline-page.mjs";
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
 import {taskAgentAction} from "./task-service.mjs";
 import {publicTesterAction} from "./tester-service.mjs";
+import {officialPilotAction} from "./official-pilot.mjs";
+import {withOfficialPilotPage} from "./official-pilot-page.mjs";
 import {ownerAction,checkpointAction,checkpointRead} from "./pipeline-service.mjs";
 import {verifyRepositoryCandidate} from "./quality-screening.mjs";
 import {replenishQualifiedPool} from "./candidate-supply.mjs";
@@ -121,12 +123,16 @@ export function makeHandler({sql=neonSql,githubVerify=verifiedGitHubSha,repoVeri
   }});
   if(path==="/v3/health"&&req.method==="GET")
     return response(req,200,{ok:true,service:"are-pipeline-v3",public_reports:0});
-  if(path==="/v3/board"&&req.method==="GET")return new Response(pipelinePage(),{
+  if(path==="/v3/board"&&req.method==="GET")return new Response(withOfficialPilotPage(pipelinePage()),{
     status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store",
       "X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY",
       "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"
     }});
   try{
+   if(path.startsWith("/v3/tester/pilot/")){
+     const result=await officialPilotAction(path,req,sql);
+     return response(req,result.status,result.data);
+   }
    if(path.startsWith("/v3/tester/")){
      const result=await publicTesterAction(path,req,sql,{refill});
      return response(req,result.status,result.data,result.setCookie?{"Set-Cookie":result.setCookie}:{});
