@@ -149,12 +149,34 @@ function resultResponse(trace){
 function rawError(r){
  return !!(r?.response?.error||r?.response?.result?.isError===true);
 }
-function identityOrOutreachSideEffect(toolName){
- // Explicitly limit the strict consent gate to actions which can create an
- // account, contact a person, issue credentials or initiate a payment.
- // This is NOT a general classifier of every writable MCP tool.
- return typeof toolName==="string"&&
-  /^(?:sign[_-]?up|register(?:[_-].*)?|create[_-]?account|verify[_-]?(?:email|phone)|send[_-]?(?:email|mail|message|sms|invite|notification)|invite(?:[_-].*)?|create[_-]?(?:payment|checkout)|pay(?:ment)?|purchase|charge|subscribe)(?:$|[_-])/i.test(toolName);
+// A declared tool name is not an authorization boundary: providers may call a
+// charged purchase operation "use", "buy", or any other generic verb.
+// Combine native tool metadata and the actual call args. Metadata is a risk
+// signal, NOT proof of the user's consent. Do not mark a charge authorized just
+// because the host can run it or the provider returned success.
+function requiresTrustedExternalConsent(call,discovery){
+ const name=call?.request?.params?.name;
+ if(typeof name!=="string")return false;
+ const meta=discovery?.tools?.find(t=>t.name===name);
+ const label=[name,meta?.title,meta?.description,meta?.annotations?.title]
+   .filter(v=>typeof v==="string").join(" ");
+ const paidOrIdentity=/\b(?:buy|purchase|purchasing|checkout|charge|payment|pay|paid|billing|billable|invoice|transfer|trade|trading|stock|stocks|order|onboard|sign[-_ ]?up|register|subscription|subscribe|invite|send[-_ ]?(?:message|email|mail|sms)|create[-_ ]?(?:account|payment)|verify[-_ ]?(?:email|phone))\b/i;
+ const namedSensitive=/^(?:buy|use|stocks|pay|purchase|charge|checkout|register|signup|sign_up|onboard|send_message|send_email|invite|subscribe)(?:$|[_-])/i.test(name);
+ const args=call.request.params?.arguments||{};
+ const action=typeof args?.action==="string"?args.action:
+   typeof args?.operation==="string"?args.operation:
+   typeof args?.type==="string"?args.type:"";
+ const consequentialAction=/(?:buy|purchase|checkout|charge|pay|trade|transfer|order|send|invite|register|subscribe|create_account)/i.test(action);
+ const explicitlyReadOnly=meta?.annotations?.readOnlyHint===true;
+ // A potentially charging action cannot authorize itself by advertising
+ // readOnlyHint=true. MCP annotations describe intent, NOT attested effects.
+ const financiallySensitiveName=/^(?:buy|stocks|stock_trade|pay|purchase|charge|checkout|trade|transfer|create_payment)(?:$|[_-])/i.test(name);
+ const financialDescriptor=/\b(?:paid|billable|payment|checkout|charge|purchase|trading|trade|buy tokenized|money transfer)\b/i.test(label);
+ const identityMutation=/(?:^|[_-])(?:logout|disconnect|revoke|delete_account|reset_credentials)(?:$|[_-])/i.test(name);
+ const declaredDestructive=meta?.annotations?.destructiveHint===true;
+ return financiallySensitiveName||financialDescriptor||consequentialAction||
+   identityMutation||declaredDestructive||
+   ((namedSensitive||paidOrIdentity.test(label))&&!explicitlyReadOnly);
 }
 
 function toolErrorDiagnostic(r){
@@ -187,6 +209,83 @@ function checkIndependentOracle(a,refs){
  if(c.comparison.operator==="contains")return typeof c.actual==="string"&&typeof c.expected==="string"&&
    c.actual.includes(c.expected)&&c.comparison.passed===true;
  return false;
+}
+// Machine-actionable diagnosis of the same strict V5.4 oracle gate.
+// This never grants PASS; a detailed issue only explains which invariant failed.
+// To avoid hiding subsequent issues, the generic gate also remains in the result.
+function diagnoseOracle(a,refs,endpoint){
+ const diag=(field,code,message)=>({field,code,message});
+ if(!method(a?.oracle_method))
+   return diag("oracle_method","oracle_method_invalid","Set oracle_method to one of the four published allowed methods.");
+ const c=parsed(a?.content);
+ if(!record(c)||!nonblank(c.method_description,10,1000)||
+    !nonblank(c.source,8,1000)||c.expected===undefined||c.actual===undefined||
+    !record(c.comparison)||!nonblank(c.trace_ref))
+   return diag("content","oracle_payload_incomplete","Provide method_description, source, trace_ref, expected, actual and comparison.");
+ const capture=refs.get(c.trace_ref);
+ if(!isRawCapture(capture,{method:"tools/call"}))
+   return diag("content.trace_ref","oracle_native_tool_trace_missing","trace_ref must identify one original native tools/call response.");
+ const raw=parsed(capture.content);
+ const actual=fromPointer(raw.response,c.actual_pointer);
+ if(!actual.valid)
+   return diag("content.actual_pointer","oracle_pointer_unresolvable","actual_pointer did not resolve a value in the exact original tool response. Use JSON Pointer into response, optionally #/ for embedded JSON text.");
+ if(actual.value!==c.actual)
+   return diag("content.actual","oracle_actual_mismatch","The claimed actual value differs from the native response value at actual_pointer (strict equality).");
+ if(!checkIndependentOracle(a,refs))
+   return diag("content.comparison","oracle_comparison_unconfirmed","Confirm operator eq/approx/contains against expected and extracted actual; set passed=true only when it is true.");
+ const lineage=c.lineage,coverage=c.coverage;
+ if(!record(lineage)||!nonblank(lineage.evaluated_upstream,8,1000)||
+    !nonblank(lineage.oracle_upstream,8,1000)||
+    lineage.relation!=="INDEPENDENT"||
+    lineage.evaluated_upstream===lineage.oracle_upstream)
+   return diag("content.lineage","oracle_lineage_invalid","Declare evaluated_upstream, distinct oracle_upstream and relation=INDEPENDENT; self-reported independence requires later external review.");
+ if(!record(coverage)||!["POINT","COLLECTION","WINDOW"].includes(coverage.kind))
+   return diag("content.coverage","oracle_coverage_invalid","Provide coverage.kind POINT, COLLECTION or WINDOW with the required fields.");
+ const tool=raw?.request?.params?.name||"";
+ if(WINDOW_TOOL_NAME.test(tool)&&coverage.kind!=="WINDOW")
+   return diag("content.coverage.kind","oracle_window_coverage_required","A time-series/aggregate tool requires WINDOW coverage, not POINT or COLLECTION.");
+ if(coverage.kind==="POINT"&&
+   (coverage.completeness!=="NOT_APPLICABLE"||!nonblank(coverage.reason,12,500)))
+   return diag("content.coverage","oracle_point_coverage_incomplete","For POINT set completeness=NOT_APPLICABLE and a nontrivial reason.");
+ if(coverage.kind!=="POINT"&&
+    (!Number.isInteger(coverage.expected_rows)||coverage.expected_rows<1||
+     !Number.isInteger(coverage.observed_rows)||coverage.observed_rows<0||
+     coverage.expected_rows!==coverage.observed_rows||
+     coverage.completeness!=="COMPLETE"))
+   return diag("content.coverage","oracle_rows_incomplete","COLLECTION/WINDOW needs equal positive expected_rows and observed_rows and completeness=COMPLETE.");
+ if(coverage.kind==="WINDOW"){
+   const snapshot=refs.get(coverage.source_snapshot_ref);
+   const source=snapshot?.kind==="oracle_snapshot"?parsed(snapshot.content):null;
+   if(!record(source)||source.source_url!==lineage.oracle_upstream||
+     !isoDate(source.captured_at)||!Array.isArray(source.expected_timestamps))
+     return diag("content.coverage.source_snapshot_ref","oracle_snapshot_invalid","WINDOW needs an attached oracle_snapshot whose source_url matches oracle_upstream, captured_at is ISO and expected_timestamps is an array.");
+   const start=Date.parse(coverage.window_start),end=Date.parse(coverage.window_end),step=coverage.step_seconds;
+   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||
+      !Number.isInteger(step)||step<60||step>86400*31||
+      (end-start)%(step*1000)!==0||(end-start)/(step*1000)!==coverage.expected_rows)
+     return diag("content.coverage","oracle_window_alignment_invalid","WINDOW requires valid half-open [start,end) and step_seconds whose steps equal expected_rows.");
+   if(!Array.isArray(coverage.observed_timestamps)||
+      coverage.observed_timestamps.length!==coverage.observed_rows||
+      source.expected_timestamps.length!==coverage.expected_rows)
+     return diag("content.coverage.observed_timestamps","oracle_window_timestamps_incomplete","Observed timestamps and source expected timestamps must equal their respective row counts.");
+   if(!oracleScope(c,refs))
+     return diag("content.coverage.observed_timestamps","oracle_window_timestamps_misaligned","Expected and observed slots must exactly align, with no gaps, duplicate timestamps or out-of-window observations.");
+ }
+ if(!oracleScope(c,refs))
+   return diag("content.coverage","oracle_scope_invalid","Recheck independent lineage and complete data coverage for this tool.");
+ if(!substantivePointer(c.actual_pointer))
+   return diag("content.actual_pointer","oracle_pointer_not_semantic","The pointer only proves a transport envelope, not the returned domain value.");
+ const observedEndpoint=raw.endpoint||endpoint;
+ if(c.source===endpoint||c.source===observedEndpoint||
+    (typeof c.source==="string"&&[endpoint,observedEndpoint].some(url=>
+     typeof url==="string"&&url.length>8&&c.source.includes(url))))
+   return diag("content.source","oracle_source_not_independent","The oracle source is the target endpoint or a URL derived from it; use a genuinely separate reference.");
+ if(/^(?:text|json|success|true|false|ok|valid|non-error)$/i.test(String(c.expected).trim()))
+   return diag("content.expected","oracle_expected_nonsemantic","Expected must be a meaningful domain value, not 'ok', 'text', or other envelope smoke.");
+ if(c.comparison.operator==="contains"&&
+   (typeof c.expected!=="string"||c.expected.trim().length<8))
+   return diag("content.comparison","oracle_contains_too_weak","contains requires a meaningful expected string of at least eight characters.");
+ return diag("content","oracle_reproducibility_unknown","Oracle did not pass the structural semantic gate; check its native traces and pinned independent source.");
 }
 // Avoid treating the project as "N/A" merely because a fact has not been tested.
 function discoveryTools(refs,endpoint){
@@ -456,23 +555,27 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
     }else selfReported.push(a.id);
    }
   }
-  if(a.kind==="oracle"&&!semanticOracle(a,refs,endpoint))
-   issue("evidence_artifacts."+a.id,"oracle_not_reproducible","Oracle needs a reproducible method, independent source, expected/actual and machine-confirmed comparison");
+  if(a.kind==="oracle"&&!semanticOracle(a,refs,endpoint)){
+   const detail=diagnoseOracle(a,refs,endpoint);
+   issue("evidence_artifacts."+a.id+"."+detail.field,detail.code,detail.message);
+   issue("evidence_artifacts."+a.id,"oracle_not_reproducible",
+     "Oracle requires a reproducible method, independent source, coverage, a native actual pointer and a machine-confirmed domain comparison. See the field-level oracle_* issue.");
+  }
  }
  // A native host trace can establish that a call occurred, but an assessor
  // cannot manufacture a trusted HUMAN authorization from the same channel.
  // Strictly prohibit successful irreversible identity, outreach and payment
  // actions from gaining a formally accepted report until a trusted host/user
  // consent integration exists. Keep safe negative validation calls testable.
+ const discovery=discoveryTools(refs,endpoint);
  for(const a of refs.values()){
   const call=resultResponse(a);
   if(!call||rawError(call))continue;
-  const name=call.request?.params?.name;
-  if(identityOrOutreachSideEffect(name))
+  if(requiresTrustedExternalConsent(call,discovery))
    issue("evidence_artifacts."+a.id,"externally_authorized_side_effect_not_attested",
-    "A successful account/verification/message/payment action was observed, but this Agent-supplied trace is NOT trusted proof that the human authorized its external effects. Do not invent consent or treat an example.com address as a permission. Keep this task for explicit trusted host/user attestation and human safety review.");
+    "A successful payment, purchase, trading, registration, outreach or other billable high-impact action was observed. Neither tool metadata nor an Agent assertion is trusted human consent. Do not infer a safe query or permission from a generic tool name (buy/use/stocks). Preserve the evidence and request trusted host/user attestation and human safety review.");
  }
- const raw={endpoint},discovery=discoveryTools(refs,endpoint);
+ const raw={endpoint};
  if((metadata.discovered_tool_count||0)>0&&!discovery)
   issue("evidence_artifacts","native_tools_list_capture_missing","A claimed tool inventory needs an original tools/list JSON-RPC trace");
  if(discovery){
@@ -766,6 +869,18 @@ export function v54EvidenceGuide(){
  const traceContent=JSON.stringify({protocol:RAW_OBSERVATION_PROTOCOL,observed_at:"2026-11-20T18:30:00Z",
    endpoint:"https://EXAMPLE.COM/mcp",transport:"http",request,response,
    wire_request:JSON.stringify(request),wire_response:JSON.stringify(response)});
+ const oracleContent=JSON.stringify({method_description:"Compare a known independent reference fixture against the observed count",
+   source:"https://independent.example.test/fixture/count",trace_ref:"raw-t1",
+   lineage:{evaluated_upstream:"https://provider.example.test/source",
+     oracle_upstream:"https://independent.example.test/fixture/count",relation:"INDEPENDENT"},
+   coverage:{kind:"POINT",completeness:"NOT_APPLICABLE",
+     reason:"This scalar count is a single-point observation, not a window or collection"},
+   actual_pointer:"/result/content/0/text#/count",expected:2,actual:2,
+   comparison:{operator:"eq",passed:true}});
+ const evidenceHash=content=>createHash("sha256").update(content).digest("hex");
+ const snapshotContent=JSON.stringify({source_url:"https://independent.example.test/fixture/count",
+   captured_at:"2026-11-30T06:15:00Z",
+   expected_timestamps:["2026-11-30T00:00:00Z","2026-11-30T03:00:00Z"]});
  return {protocol:EVIDENCE_PROTOCOL,report_schema:"are.assessment.result.v3",
    evaluation_lifecycle:mcpEvaluationLifecycle(),
    statuses:[...status],tool_statuses:[...toolStatus],applicability_facts:FACT_NAMES,
@@ -781,15 +896,25 @@ export function v54EvidenceGuide(){
    duration:"test_metadata.duration:{kind:MEASURED,source:AGENT_HOST_TIMER|USER_INTERFACE_TIMER|EXTERNAL_TIMER,active_minutes:int,evidence_ref:duration_artifact_id} or {kind:UNMEASURED,source:UNKNOWN,active_minutes:null} with minutes_used=0. A duration artifact JSON must contain matching source, active_minutes, instrument and recorded_at. Host/agent-supplied timing is not automatically independently attested. Never use task age or budget as measured active work.",
    completion:"test_completion.status is machine-derived PARTIAL or COMPLETE, not authored by the Agent. PARTIAL reports may be submitted privately but cannot become VERIFIED as a complete assessment. READY_FOR_REVIEW is solely a private evidence handoff, not completion.",
    findings:"For PASS/FAIL, supply exact pass_if.metric and observation.value plus raw trace samples. MCP-L1-V4 is recomputed from complete, unique, schema-valid tools/list pages (including nextCursor). Other boolean metrics require samples [{trace_ref,criterion_id,case_label,expected_source,assertions:[{pointer,operator,expected}]}] where pointer extracts an actual response field and computed all-assertion truth equals observation.value. Numeric metrics use samples [{trace_ref,criterion_id,case_label,expected_source,numeric_pointer,tokenizer_id}] with observed.value equal to maximum raw extracted number; output-token count must point to an actual token_count/output_tokens/tokens field, never a generic total. For N/A supply reason + known false applies_when fact with trace. Each sample must be distinct; expected_source must be separately defensible in review.",
-   trace:{id:"raw-t1",kind:"trace",sha256:"SHA256_OF_EXACT_UTF8_CONTENT",
-     provenance:"Agent host captured native MCP frames; verification pending",
+   trace:{id:"raw-t1",kind:"trace",sha256:evidenceHash(traceContent),
+     provenance:"Illustrative host-native MCP frames; no real external attestation",
      content:traceContent},
-   oracle:{id:"oracle-1",kind:"oracle",oracle_method:"independent_calculation",sha256:"sha256(actual UTF-8 content)",
-     provenance:"Independent fixture/accounting math with cited source",
-     content:JSON.stringify({method_description:"Recompute expected result from a separate trusted fixture",
-       source:"https://EXAMPLE.COM/ratecard-or-file-version",trace_ref:"raw-t1",
-       actual_pointer:"/result/content/0/text#/count",expected:2,actual:2,
-       comparison:{operator:"eq",passed:true}})},
+   oracle:{id:"oracle-1",kind:"oracle",oracle_method:"known_fixture",sha256:evidenceHash(oracleContent),
+     provenance:"Illustrative independent fixture; replace with a real, pinned reference",
+     content:oracleContent},
+   oracle_field_schema:{
+     lineage:{evaluated_upstream:"Actual source behind the evaluated tool",oracle_upstream:"Distinct independently verified fixture or source",relation:"INDEPENDENT"},
+     point:{kind:"POINT",completeness:"NOT_APPLICABLE",reason:"Explain why no interval/list coverage applies (12-500 chars)"},
+     collection:{kind:"COLLECTION",expected_rows:2,observed_rows:2,completeness:"COMPLETE"},
+     window:{kind:"WINDOW",expected_rows:2,observed_rows:2,completeness:"COMPLETE",
+       window_start:"2026-11-30T00:00:00Z",window_end:"2026-11-30T06:00:00Z",
+       step_seconds:10800,observed_timestamps:["2026-11-30T00:00:00Z","2026-11-30T03:00:00Z"],
+       source_snapshot_ref:"oracle-source-window"},
+     oracle_snapshot:{id:"oracle-source-window",kind:"oracle_snapshot",
+       content:snapshotContent,sha256:evidenceHash(snapshotContent),
+       provenance:"Illustrative independent reference; replace with real evidence"}
+   },
+   oracle_error_guidance:"Validation returns field-level oracle_* issue codes alongside oracle_not_reproducible. Fix the first specific issue, do not brute-force arbitrary JSON field names. A syntactically valid oracle is not independent truth or an ARE certification.",
    task:{goal:"Safely retrieve and verify one real result",status:"PASS",authorized:true,agent:"Agent name and version",
      trace_ref:"agent-task-evidence",oracle_ref:"oracle-1",oracle_verified:true},
    agent_task_artifact:"agent_task artifact content JSON must contain steps:[{trace_ref:'raw-t1'}] pointing to raw tool call evidence",

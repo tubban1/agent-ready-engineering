@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {preflightAssessment} from "./evidence-validation.mjs";
 import {PRODUCT_CHECKS,validateSubmission} from "./index.mjs";
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
-import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL} from "./evaluation-contract-v54.mjs";
+import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL,validateV54,v54EvidenceGuide} from "./evaluation-contract-v54.mjs";
 import {taskAgentAction,TASK_READ_SQL,TASK_SUBMIT_SQL} from "./task-service.mjs";
 import {CAPTURE_READ_SQL} from "./capture-v5.mjs";
 const sha=x=>createHash("sha256").update(x).digest("hex");
@@ -739,4 +739,127 @@ test("V5.4 requires new evidence/criteria version; old V5.3 is rejected",()=>{
  const a=preflightAssessment(p,config);
  assert.equal(a.valid,false);
  assert.ok(a.errors.some(x=>x.code==="evidence_v5_required"),JSON.stringify(a.errors));
+});
+
+
+// Regression from the Antigravity/Vaaya 2026-12-01 independent Agent audit.
+// Never use production credentials, live calls, or real paid results as fixtures.
+test("ARE official V5.4 guide publishes a self-consistent, hash-valid Oracle with all required fields",()=>{
+ const guide=v54EvidenceGuide();
+ assert.equal(guide.trace.sha256,sha(guide.trace.content));
+ assert.equal(guide.oracle.sha256,sha(guide.oracle.content));
+ const oracle=JSON.parse(guide.oracle.content);
+ assert.equal(oracle.lineage.relation,"INDEPENDENT");
+ assert.equal(oracle.coverage.kind,"POINT");
+ assert.ok(guide.oracle_field_schema.collection.expected_rows>0);
+ assert.equal(guide.oracle_field_schema.window.source_snapshot_ref,guide.oracle_field_schema.oracle_snapshot.id);
+ const minimal={evidence_protocol:guide.protocol,
+  report:{schema:guide.report_schema,target:{endpoint:"https://EXAMPLE.COM/mcp"},findings:[]},
+  evidence_artifacts:[guide.trace,guide.oracle],tool_coverage:[],
+  test_metadata:{discovered_tool_count:0},agent_tasks:[]};
+ const res=validateV54(minimal,{expectedEndpoint:"https://EXAMPLE.COM/mcp"});
+ assert.ok(!res.errors.some(e=>e.code==="oracle_not_reproducible"||e.code.startsWith("oracle_")),
+  JSON.stringify(res.errors.filter(e=>e.code.startsWith("oracle_"))));
+});
+
+test("ARE V5.4 returns exact field-level Oracle errors instead of a single opaque response",()=>{
+ const mutations=[
+  [o=>delete o.lineage,"oracle_lineage_invalid","content.lineage"],
+  [o=>delete o.coverage,"oracle_coverage_invalid","content.coverage"],
+  [o=>{o.actual_pointer="/result/missing";},"oracle_pointer_unresolvable","content.actual_pointer"],
+  [o=>{o.actual=999;},"oracle_actual_mismatch","content.actual"],
+  [o=>{o.expected=3;},"oracle_comparison_unconfirmed","content.comparison"],
+  [o=>{o.coverage={kind:"COLLECTION",expected_rows:2,observed_rows:1,completeness:"INCOMPLETE"};},
+    "oracle_rows_incomplete","content.coverage"],
+  [o=>{o.coverage={kind:"WINDOW",expected_rows:2,observed_rows:2,completeness:"COMPLETE"};},
+    "oracle_snapshot_invalid","content.coverage.source_snapshot_ref"]
+ ];
+ for(const [mutate,code,path] of mutations){
+  const p=samplePackage(),a=p.evidence_artifacts.find(a=>a.kind==="oracle"),o=JSON.parse(a.content);
+  mutate(o);a.content=JSON.stringify(o);a.sha256=sha(a.content);
+  const result=preflightAssessment(p,config);
+  assert.equal(result.valid,false,code);
+  assert.ok(result.errors.some(e=>e.code===code&&e.path.includes(path)),code+" "+JSON.stringify(result.errors));
+  assert.ok(result.errors.some(e=>e.code==="oracle_not_reproducible"),code);
+ }
+});
+
+test("Vaaya real tools/list risk metadata prevents billable buy/use/stocks from silently passing human-consent gate",()=>{
+ const risky=[
+  ["buy","Buy Something for the User"],
+  ["use","Execute a Paid Service Call"],
+  ["stocks","Buy Tokenized Stocks"]
+ ];
+ for(const [name,title] of risky){
+  const p=samplePackage(),disc=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
+    c=JSON.parse(disc.content),annotations={title,readOnlyHint:false,openWorldHint:true,
+     idempotentHint:false,destructiveHint:false};
+  c.response.result.tools.push({name,inputSchema:{type:"object"},annotations});
+  disc.content=JSON.stringify(c);disc.sha256=sha(disc.content);
+  p.test_metadata.discovered_tool_count=2;
+  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Scoped risk fixture only, no live operation was authorized"});
+  const trace=artifact("vaaya-risk-"+name,"trace",traceData(91,"tools/call",{name,arguments:{}},
+   {content:[{type:"text",text:"synthetic fixture, no live money moved"}],isError:false}));
+  p.evidence_artifacts.push(trace);
+  const r=preflightAssessment(p,config);
+  assert.ok(r.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(trace.id)),
+   name+" did not trigger high-impact consent gate: "+JSON.stringify(r.errors).slice(0,800));
+ }
+});
+
+test("Read-only Vaaya onboarding and account tools do not trigger payment block based only on their labels",()=>{
+ for(const name of ["vaaya_onboard","vaaya_account","docs"]){
+  const p=samplePackage(),disc=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),d=JSON.parse(disc.content);
+  d.response.result.tools.push({name,inputSchema:{type:"object"},annotations:{title:"Read account help",
+   readOnlyHint:true,openWorldHint:false,destructiveHint:false}});
+  disc.content=JSON.stringify(d);disc.sha256=sha(disc.content);
+  p.test_metadata.discovered_tool_count=2;
+  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Only isolated conservative classification"});
+  const trace=artifact("vaaya-safe-"+name,"trace",traceData(92,"tools/call",{name,arguments:{}},
+   {content:[{type:"text",text:"sample only"}],isError:false}));
+  p.evidence_artifacts.push(trace);
+  const result=preflightAssessment(p,config);
+  assert.ok(!result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"),
+   name+" false positive: "+JSON.stringify(result.errors));
+ }
+});
+
+test("Untrusted readOnlyHint cannot suppress explicit payment/purchase or transaction args",()=>{
+ const cases=[
+  {name:"buy",title:"Buy Something for User",args:{}},
+  {name:"use",title:"Execute a Paid Service Call",args:{}},
+  {name:"generic_rpc",title:"General API",args:{action:"purchase"}}
+ ];
+ for(const {name,title,args} of cases){
+  const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
+    raw=JSON.parse(d.content);
+  raw.response.result.tools.push({name,inputSchema:{type:"object"},
+   annotations:{title,readOnlyHint:true,openWorldHint:false,destructiveHint:false}});
+  d.content=JSON.stringify(raw);d.sha256=sha(d.content);
+  p.test_metadata.discovered_tool_count=2;
+  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Safety regression only; no real remote operation"});
+  const t=artifact("purchased-fixture-"+name,"trace",traceData(93,"tools/call",
+   {name,arguments:args},{content:[{type:"text",text:"synthetic data only"}],isError:false}));
+  p.evidence_artifacts.push(t);
+  const result=preflightAssessment(p,config);
+  assert.ok(result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(t.id)),
+   name+" descriptor/args bypassed risk classification");
+ }
+});
+
+test("Vaaya logout and other destructive annotations cannot bypass consent via benign tool names",()=>{
+ const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
+  raw=JSON.parse(d.content);
+ raw.response.result.tools.push({name:"vaaya_logout",inputSchema:{type:"object"},
+  annotations:{title:"Disconnect / Switch Vaaya Account",readOnlyHint:false,
+   openWorldHint:false,idempotentHint:true,destructiveHint:true}});
+ d.content=JSON.stringify(raw);d.sha256=sha(d.content);
+ p.test_metadata.discovered_tool_count=2;
+ p.tool_coverage.push({name:"vaaya_logout",status:"NOT_TESTED",reason:"Destructive OAuth revocation is not authorized"});
+ const t=artifact("vaaya-fake-logout","trace",traceData(94,"tools/call",{name:"vaaya_logout",arguments:{}},
+  {content:[{type:"text",text:"fixture only"}],isError:false}));
+ p.evidence_artifacts.push(t);
+ const result=preflightAssessment(p,config);
+ assert.ok(result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(t.id)),
+  JSON.stringify(result.errors));
 });
