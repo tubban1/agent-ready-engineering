@@ -3,9 +3,15 @@
 function formalPrompt(task,secret,plan){
  const endpoint=task.plan_snapshot?.runtime_endpoint||'NOT_SCREENED';
  const plannedAuth=task.plan_snapshot?.auth_mode||'UNKNOWN';
+ const official=task.plan_snapshot?.source_kind==='OFFICIAL_PROVIDER';
+ const sourceDescription=official?'官方托管 MCP 来源：'+task.plan_snapshot.official_source_url:
+   '源仓库：https://github.com/'+task.repository_key;
  return 'ARE 独立 MCP 全面评测（私人研究，不允许自行公开）\n\n'
  +'ARE MCP：https://are.world2.co/mcp\n'
- +'源仓库：https://github.com/'+task.repository_key+'\n'
+ +sourceDescription+'\n'
+ +(official?'身份类型：OFFICIAL_PROVIDER；内部任务编号 '+task.repository_key+' 不代表 GitHub 仓库。\n'
+   +'源码未公开时必须使用 source_revision:HOSTED_SOURCE_NOT_ATTESTED、source_binding.verified:false，并保存官方来源和实际 serverInfo / 原始工具 Trace；不可伪造 SHA。\n'
+   +'提交时 report.target.source_kind:OFFICIAL_PROVIDER 且 report.target.official_source_url 必须与任务官方来源一致。\n':'')
  +'目标 MCP Endpoint：'+endpoint+'\n'
  +'Endpoint 状态：ARE 项目筛选库提供，仍须通过实际连接与源码/部署证据核实；不能默认仓库等于线上部署。\n'
  +'预期传输：'+(endpoint.startsWith('https://')?'Streamable HTTP（以实际 initialize / tools/list 握手为准）':'待发现 / 已验证隔离本地运行')+'\n'
@@ -51,7 +57,7 @@ export function unifiedTaskPrompt(stage, target, secret, plan) {
  }
  if (stage === "FORMAL_ASSESSMENT") {
    if (!target || !secret || !plan) throw new Error("formal_task_context_missing");
-   return common + "\n\n阶段 2–4/4：正式 ARE 独立评测（32 项准则、Oracle、审核及完整交付）\n\n" +
+   return common + "\n\n正式 ARE 独立评测（32 项准则、Oracle、审核及完整交付；来源预检作为同一任务的第一阶段）\n\n" +
      formalPrompt(target, secret, plan);
  }
  throw new Error("unknown_are_task_stage");
