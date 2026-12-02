@@ -70,7 +70,7 @@ test("Browser page integrates official claim UI and preserves formal task claim 
  const html=withOfficialPilotPage(pipelinePage());
  assert.match(html,/officialPilotSection/);
  assert.match(html,/正式评测任务/);
- assert.match(html,/OFFICIAL_MCP_DISCOVERY|官方 MCP 预检任务/);
+ assert.match(html,/OFFICIAL_MCP_DISCOVERY|官方 MCP 完整评测任务/);
  const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
  new Script(js);
  assert.match(js,/\/v3\/tester\/pilot\/claim/);
@@ -104,7 +104,7 @@ test("Production board actually renders claimable pilot lane",async()=>{
  const {makeHandler}=await import("./index.mjs");
  const handler=makeHandler({sql:async()=>{throw Error("no SQL")},env:{}});
  const html=await (await handler(req("/v3/board",undefined,{}))).text();
- assert.match(html,/官方 MCP 预检任务/);
+ assert.match(html,/官方 MCP 完整评测任务/);
  assert.match(html,/\/v3\/tester\/pilot\/claim/);
 });
 test("official service formal claim uses the original 32-check task contract, not a five-step pseudo report",async()=>{
