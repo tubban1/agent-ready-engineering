@@ -1,11 +1,11 @@
 // ARE assessment preflight: deterministic, read-only and free of database writes.
 // Evidence here is assessor supplied, NOT externally attested by ARE.
 import {createHash} from "node:crypto";
-import {validateV54,EVIDENCE_PROTOCOL,MAX_TRACE_CONTENT_BYTES} from "./evaluation-contract-v54.mjs";
+import {validateV55,EVIDENCE_PROTOCOL,MAX_TRACE_CONTENT_BYTES} from "./evaluation-contract-v55.mjs";
 import {validateAuth} from "./authorization-service.mjs";
-import {CRITERIA_BY_ID} from "./evaluation-contract-v54.mjs";
+import {CRITERIA_BY_ID} from "./evaluation-contract-v55.mjs";
 const HEX=/^[a-f0-9]{64}$/;
-const CHECKS=new Set("MCP-L1-V4 MCP-L1-C1 MCP-L2-C1 MCP-L2-C2 MCP-L2-X1 MCP-L2-X2 MCP-L2-X3 MCP-L2-X4 MCP-L2-A1 MCP-L2-A2 MCP-L2-I1 MCP-L2-O1 MCP-L2-O2 MCP-L3-C1 MCP-L3-C2 MCP-L3-C3 MCP-L3-C4 MCP-L3-S1 MCP-L3-S2 MCP-L3-S3 MCP-L3-S4 MCP-L3-A2 MCP-L3-A3 MCP-L3-A4 MCP-L3-O1 MCP-L3-O2 MCP-L4-O1 MCP-L4-O2 MCP-L4-I1 MCP-L4-I2 MCP-L4-R1 MCP-L4-R4".split(" "));
+const CHECKS=new Set(CRITERIA_BY_ID.keys());
 const TERMINAL=new Set(["PASS","FAIL","NOT_APPLICABLE","BLOCKED_AUTH","UNKNOWN","NOT_TESTED","NOT_ASSESSED"]);
 const text=(x,min=1,max=400)=>typeof x==="string"&&x.trim().length>=min&&x.length<=max;
 const sha=x=>createHash("sha256").update(x).digest("hex");
@@ -160,7 +160,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  if(Number.isFinite(data.test_metadata?.server_observed_minutes)&&
    data.test_metadata.minutes_used>data.test_metadata.server_observed_minutes+10)
    issue("test_metadata.minutes_used","elapsed_time_discrepancy","Reported elapsed time exceeds server observed task duration; investigate before approval","warning");
- const verified=validateV54(data,{expectedEndpoint,taskId,captures});
+ const verified=validateV55(data,{expectedEndpoint,taskId,captures});
  errors.push(...verified.errors);warnings.push(...verified.warnings);
  metrics.semantic=verified.metrics;
  report_preview+="\n\n**Deployment provenance:** Endpoint "+verified.metrics.observed_provenance.endpoint+
@@ -203,7 +203,18 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
   " ("+(completion.reasons.join(", ")||"all scoreable applicable checks complete")+")."+
   " This is separate from private submission or human review.";
  const package_sha256=sha(canonical(data));
+ const safetyReview={status:verified.metrics.external_effect_review.status,
+   required:verified.metrics.external_effect_review.required,
+   incidents:verified.metrics.external_effect_review.review,
+   authorization_verified:false,review_decision:null,
+   public_release_authorized:false};
+ metrics.workflow={execution:completion.status,
+   evidence:errors.length?"INVALID":"VALID",
+   review:safetyReview.required?"SAFETY_HOLD":"PENDING_HUMAN_REVIEW",
+   publication:"NOT_AUTHORIZED"};
+ report_preview+="\n\n**Human safety review:** "+safetyReview.status+
+   " ("+safetyReview.incidents.length+" native trace observations). Private archival is NOT permission, verification or certification.";
  return {valid:errors.length===0,errors,warnings,metrics,completion,readiness:verified.readiness,
-   evidence_protocol:EVIDENCE_PROTOCOL,normalized_summary,report_preview,package_sha256,
+   safety_review:safetyReview,evidence_protocol:EVIDENCE_PROTOCOL,normalized_summary,report_preview,package_sha256,
   private:true,public_release_authorized:false,provenance:"ASSESSOR_DECLARED_REQUIRES_HUMAN_INSPECTION"};
 }

@@ -48,9 +48,13 @@ test("safe explicitly annotated read-only tool can be captured without touching 
  assert.deepEqual(calls.map(x=>x.method),["tools/list","tools/call"]);
  assert.equal(JSON.parse(r.artifact.content).request.params.name,"read_inventory");
 });
-test("capture refuses write-like names, missing user approval, local/private host or unsafe annotation",async()=>{
+test("capture rejects unsafe annotations, missing authorization and private hosts independent of tool names",async()=>{
  let calls=0;const sql=async()=>{calls++;return {used_count:1}};
- const fetcher=async(url,init)=>mock(JSON.parse(init.body).method,JSON.parse(init.body),{unsafe:true});
+ const nativeMethods=[];
+ const fetcher=async(url,init)=>{
+  const q=JSON.parse(init.body);nativeMethods.push(q.method);
+  return mock(q.method,q,{unsafe:true});
+ };
  for(const [a,x] of [
   [assignment,{method:"tools/call",tool_name:"delete_everything",arguments:{},user_authorized:true}],
   [assignment,{method:"tools/call",tool_name:"read_inventory",arguments:{limit:1},user_authorized:false}],
@@ -59,7 +63,9 @@ test("capture refuses write-like names, missing user approval, local/private hos
  ]){
   await assert.rejects(captureReadOnly(x,{assignment:a,tokenDigest,sql,fetcher,dnsCheck:async()=>{}}));
  }
- assert.ok(calls<=1,"Unsafe requests must fail before quota/target operation");
+ assert.ok(calls<=2,"Only scoped read-only metadata prechecks may reserve quota");
+ assert.ok(nativeMethods.every(method=>method==="tools/list"),
+  "No tools/call may reach the provider when annotations contradict safe reading");
 });
 test("signed certificate, passwords or OAuth tokens cannot be captured into Neon",async()=>{
  let inserted=false;

@@ -1,6 +1,6 @@
 import {randomBytes,createHash} from "node:crypto";
 import {preflightAssessment,renderStructuredReport} from "./evidence-validation.mjs";
-import {EVIDENCE_PROTOCOL,v54EvidenceGuide,mcpEvaluationLifecycle,cleanupEligibility} from "./evaluation-contract-v54.mjs";
+import {EVIDENCE_PROTOCOL,v55EvidenceGuide,mcpEvaluationLifecycle,cleanupEligibility} from "./evaluation-contract-v55.mjs";
 import {CAPTURE_READ_SQL,captureReadOnly,validCaptureId} from "./capture-v5.mjs";
 import {AUTH_REQUEST_SQL,AUTH_STATUS_SQL,authRequired,authorizationRequestData} from "./authorization-service.mjs";
 import {HANDOFF_START_SQL,HANDOFF_FINISH_SQL,HANDOFF_STATUS_SQL,
@@ -106,7 +106,8 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    submission_guidance:"Follow evaluation_lifecycle in order: DISCOVER, task-owned SETUP/CONNECT if needed, provider AUTH, native SMOKE_TEST, evidence-backed EVALUATE, VALIDATE, SUBMIT, confirm Neon receipt, then scoped CLEANUP only if COMPLETE. Record baseline/setup_manifest before changing host MCP config, install only isolated trusted dependencies, never modify preexisting MCP connections.  use are_capture_readonly for anonymous public tools/list and approved safe read-only tools even when screening auth_mode is UNKNOWN/OAUTH/API_KEY; never send provider credentials. A provider 401/403 or API_KEY_REQUIRED triggers an official provider login/account/API-key page or OAuth consent in host browser; if unavailable show verified official link. Record are_record_provider_handoff START/FINISH with actual host/user outcome before submitting PARTIAL, not merely BLOCKED_AUTH. Legacy GRANTED is only auth challenge recorded, never provider consent. For large capture receipts use capture_id without pasting the original trace. Each PASS or N/A must match official applies_when + pass_if, and traces must preserve raw MCP request/response. Do not invent the source binding. Validate, then submit privately; only human reviewer may approve contact or publication.",
    evidence_package_template:{
      evidence_protocol:EVIDENCE_PROTOCOL,cohort_id:task.cohort_id,repository_key:task.repository_key,summary:"",
-     recommendations:[],agent_tasks:[],evidence_artifacts:[],tool_coverage:[],test_blockers:[],
+     recommendations:[],agent_tasks:[],evidence_artifacts:[],effect_observations:[],
+     tool_coverage:[],test_blockers:[],
      test_metadata:{discovered_tool_count:0,minutes_used:0,auth_mode:task.auth_mode,
        duration:{kind:"UNMEASURED",source:"UNKNOWN",active_minutes:null},applicability_facts:{}},
      source_binding:{verified:false,evidence_ref:"",reason:"Not yet verified by independent source-to-deployment observations"},
@@ -184,7 +185,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   error("invalid_provider_handoff_phase");
  }
  if(path==="/v3/task/contract"&&req.method==="POST")
-   return {status:200,data:{ok:true,contract:v54EvidenceGuide(),
+   return {status:200,data:{ok:true,contract:v55EvidenceGuide(),
      criteria_machine_contract:criteria.map(c=>({id:c.id,applies_when:c.applies_when,
        pass_if:c.pass_if,minimum_samples:c.minimum_samples,obligation:c.obligation})),
      private:true,public_release_authorized:false}};
@@ -276,7 +277,9 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   const cleanReceipt={...receipt};
   delete cleanReceipt.report;delete cleanReceipt.agent_tasks;delete cleanReceipt.source_binding;
   return {status:200,data:{ok:true,receipt:cleanReceipt,canonical_metrics:metrics,
-    canonical_report:renderStructuredReport(stored,metrics),test_completion:stored.report?.test_completion||null,private:true,public_release_authorized:false}};
+    canonical_report:renderStructuredReport(stored,metrics),test_completion:stored.report?.test_completion||null,
+    safety_review:stored.report?.safety_review||null,workflow:stored.report?.workflow||null,
+    private:true,public_release_authorized:false}};
 
  }
  if(path==="/v3/task/submit"&&req.method==="POST"){
@@ -299,9 +302,11 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   const elapsed=Math.max(0,Math.round((Date.now()-new Date(task.created_at).getTime())/60000));
   const extended={...hydrated,summary:preflight.normalized_summary,report:{...hydrated.report,
     integrity_readiness:preflight.readiness,integrity_metrics:preflight.metrics.semantic,
+    safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
     provider_auth_handoff:preflight.provider_auth_handoff??null,
     test_completion:{...preflight.completion,wall_clock_minutes:elapsed},
     evidence_artifacts:hydrated.evidence_artifacts,
+    effect_observations:hydrated.effect_observations,
     test_metadata:{...hydrated.test_metadata,server_observed_minutes:elapsed},tool_coverage:hydrated.tool_coverage,
     test_blockers:hydrated.test_blockers}};
   const assessment=validateSubmission(extended,task.assignee_id);
@@ -313,7 +318,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   const submitted=await sql(TASK_SUBMIT_SQL,[digest,taskScopedDigest,assessment.cohort_id,
     assessment.repository_key,assessment.assessor_id,assessment.assessor_organization,
     assessment.source_revision,assessment.observed_version,assessment.endpoint,
-    assessment.stage,JSON.stringify(assessment.report),JSON.stringify(assessment.agent_tasks),
+    preflight.safety_review?.required?"NEEDS_EVIDENCE":assessment.stage,JSON.stringify(assessment.report),JSON.stringify(assessment.agent_tasks),
     JSON.stringify(assessment.recommendations),JSON.stringify(assessment.contact_route),
     JSON.stringify(assessment.source_binding),assessment.summary,assessment.decisive,assessment.verifiedTasks]);
   if(!submitted)return {status:409,data:{error:"task_already_finalized_or_unavailable",
@@ -323,6 +328,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
     test_completion:{...preflight.completion,wall_clock_minutes:elapsed},
     server_elapsed_minutes:elapsed,reported_minutes:input.test_metadata.minutes_used,
     repository_key:submitted.repository_key,stage:submitted.state,
+    safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
     content_sha256:taskScopedDigest,task_token_closed:true,final_submission:true,
     cleanup_eligibility:cleanupEligibility({submission_id:submitted.id,task_token_closed:true,
       test_completion:preflight.completion}),

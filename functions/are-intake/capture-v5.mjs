@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {isIP} from "node:net";
 import {lookup} from "node:dns/promises";
-import {RAW_OBSERVATION_PROTOCOL,MAX_CAPTURE_WIRE_BYTES,MAX_TRACE_CONTENT_BYTES} from "./evaluation-contract-v54.mjs";
+import {RAW_OBSERVATION_PROTOCOL,MAX_CAPTURE_WIRE_BYTES,MAX_TRACE_CONTENT_BYTES} from "./evaluation-contract-v55.mjs";
 
 // Each SQL expression returns a single JSON cell, matching the Neon Function SQL adapter.
 export const CAPTURE_RESERVE_SQL=[
@@ -39,7 +39,6 @@ export const CAPTURE_READ_SQL=[
 const sha=x=>createHash("sha256").update(x).digest("hex");
 const id=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const safeName=/^[A-Za-z0-9_.\/-]{1,128}$/;
-const forbiddenName=/(?:delete|remove|send|purchase|payment|charge|order|write|update|modify|create|register|refund|execute|shell|run_command|terminal|upload|deploy|grant|transfer|approve|post|publish|reserve|booking|subscribe|cancel)/i;
 const sensitive=/(sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9_-]{20,}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|Bearer\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|authorization|access_token|refresh_token)["']?\s*[:=]\s*["']?[A-Za-z0-9_\-]{12,})/i;
 const fail=code=>{const e=new Error(code);e.code=code;throw e};
 function allowedEndpoint(endpoint){
@@ -129,8 +128,8 @@ export async function captureReadOnly(input,{assignment,tokenDigest,sql,fetcher=
  if(input.cursor!==undefined&&(input.method!=="tools/list"||typeof input.cursor!=="string"||
     input.cursor.length<1||input.cursor.length>500))fail("invalid_tools_list_cursor");
  if(input.method==="tools/call"){
-  if(!safeName.test(input.tool_name||"")||forbiddenName.test(input.tool_name))
-   fail("unapproved_tool_name_for_read_capture");
+  if(!safeName.test(input.tool_name||""))
+   fail("invalid_mcp_tool_identifier");
   if(input.user_authorized!==true||!input.arguments||typeof input.arguments!=="object"||
      Array.isArray(input.arguments)||JSON.stringify(input.arguments).length>5000)
    fail("read_call_requires_explicit_authorization_and_small_args");
@@ -141,6 +140,9 @@ export async function captureReadOnly(input,{assignment,tokenDigest,sql,fetcher=
  if(input.method==="tools/call"){
   const discovery=await fetchRaw(endpoint,"tools/list",{},fetcher);
   const candidate=discovery.response?.result?.tools?.find(t=>t.name===input.tool_name);
+  // Provider metadata is an advisory contract, not a human consent record.
+  // No keyword-based tool-name decisions, including aliases or localized verbs.
+  // The host must supply explicit scoped authorization for the capture attempt.
   if(!candidate||candidate.annotations?.readOnlyHint!==true||
     candidate.annotations?.destructiveHint!==false||
     candidate.annotations?.openWorldHint!==false)

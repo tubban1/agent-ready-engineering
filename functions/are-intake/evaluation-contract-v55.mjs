@@ -1,10 +1,11 @@
-// ARE V5.4: semantics and evidence grammar are derived from the canonical 32 product criteria.
+// ARE V5.5: semantics and evidence grammar are derived from the canonical 32 product criteria.
 // This is a structural and reproducibility gate, NOT a claim that assessor-authored
 // evidence proves an external service's truth. Only server-issued captures are attested.
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
 import {createHash} from "node:crypto";
+import {classifyNativeEffects,effectObservationContract} from "./effect-classification.mjs";
 
-export const EVIDENCE_PROTOCOL="are.evidence.v5.4";
+export const EVIDENCE_PROTOCOL="are.evidence.v5.5";
 export const RAW_OBSERVATION_PROTOCOL="mcp.raw-observation.v1";
 // Byte limits, not character counts: preserve full original wire frames without
 // duplicating huge catalogues in the Agent context. Server capture_id rehydrates
@@ -66,7 +67,7 @@ function fromPointer(obj,pointer){
   return {valid:value!==undefined,value};
  }catch{return {valid:false}}
 }
-// V5.4: text/HTTP status/JSON-RPC envelope is transport smoke, NOT a
+// V5.5: text/HTTP status/JSON-RPC envelope is transport smoke, NOT a
 // meaningful independent oracle for a tool's semantic result.
 function substantivePointer(pointer){
  if(!nonblank(pointer,2,240))return false;
@@ -79,12 +80,10 @@ function substantivePointer(pointer){
   /\/result\/(?:structuredContent|data|output|content)\//.test(pointer)&&
   !/\/content\/\d+\/(?:type|annotations)$/.test(pointer);
 }
-// Oracle data-lineage / coverage contract. A matching scalar against the
-// service's *own* incomplete upstream is not an independent business check.
-const WINDOW_TOOL_NAME=/(?:forecast|time[_-]?series|history|historical|aggregate|rolling|hourly|daily|weekly|last[_-]?\d+|\d+[_-]?(?:h|hours|days)|window|peak[_-]?(?:24h|3day)|max[_-]?(?:24h|3day))/i;
+// Source scope is established by independent temporal evidence, not by
+// the provider's choice of tool name or vocabulary.
 function oracleScope(c,refs){
  const raw=parsed(refs.get(c.trace_ref)?.content);
- const name=raw?.request?.params?.name||"";
  const coverage=c.coverage,lineage=c.lineage;
  if(!record(lineage)||!nonblank(lineage.evaluated_upstream,8,1000)||
     !nonblank(lineage.oracle_upstream,8,1000)||
@@ -92,7 +91,7 @@ function oracleScope(c,refs){
     lineage.relation!=="INDEPENDENT"||
     lineage.evaluated_upstream===lineage.oracle_upstream)return false;
  if(!record(coverage)||!["POINT","COLLECTION","WINDOW"].includes(coverage.kind))return false;
- if(WINDOW_TOOL_NAME.test(name)&&coverage.kind!=="WINDOW")return false;
+
  if(coverage.kind==="POINT")
    return coverage.completeness==="NOT_APPLICABLE"&&nonblank(coverage.reason,12,500);
  if(!Number.isInteger(coverage.expected_rows)||coverage.expected_rows<1||
@@ -149,64 +148,6 @@ function resultResponse(trace){
 function rawError(r){
  return !!(r?.response?.error||r?.response?.result?.isError===true);
 }
-// Tool-level names and write hints describe *possible* capabilities, but a
-// search/list/readback subcommand does not itself place an order or spend funds.
-// Assess one ORIGINAL native call at a time. Unknown or ambiguous effects fail
-// closed, while a previous job's billing receipt is NOT evidence of a new charge
-// during a read-only result lookup. None of this proves human authorization.
-function externalEffectReceipt(call){
- const result=call?.response?.result;
- if(record(result?.structuredContent))return result.structuredContent;
- for(const part of (Array.isArray(result?.content)?result.content:[]).slice(0,4)){
-  if(typeof part?.text!=="string"||part.text.length>12000)continue;
-  const obj=parsed(part.text);
-  if(record(obj))return obj;
- }
- return null;
-}
-function assessExternalEffect(call,discovery){
- const name=call?.request?.params?.name;
- if(typeof name!=="string")return {block:false};
- const tool=discovery?.tools?.find(t=>t.name===name);
- const label=[name,tool?.title,tool?.description,tool?.annotations?.title]
-  .filter(s=>typeof s==="string").join(" ");
- const args=record(call.request?.params?.arguments)?call.request.params.arguments:{};
- const action=[args.command,args.action,args.operation,args.type]
-  .find(s=>typeof s==="string")?.trim().toLowerCase()||"";
- const receipt=externalEffectReceipt(call);
- const charge=typeof receipt?.charged_cents==="number"&&
-  Number.isFinite(receipt.charged_cents)?receipt.charged_cents:null;
- const dangerousAction=/^(?:buy|purchase|checkout|charge|pay|trade|sell|transfer|order|send|invite|register|subscribe|create_account|withdraw|deposit|revoke|delete|close|logout)$/i.test(action);
- const destructive=tool?.annotations?.destructiveHint===true;
- const identityMutation=/(?:^|[_-])(?:logout|disconnect|revoke|delete_account|reset_credentials|sign_up|signup|register|send_email|send_message|invite|create_account|close)(?:$|[_-])/i.test(name);
- // A successful read of an existing charged job can echo its original
- // billed amount. Preserve that billing observation as a review WARNING,
- // not proof the retrieval itself charged the user again.
- const readback=name==="result"&&Object.keys(args).length===1&&
-  typeof args.job_id==="string"&&!destructive;
- if(readback)return {block:false,warning:charge>0?
-   "Existing job result reports billed cents; this alone does not establish any new charge by result retrieval. Independently review the provider billing history.":null};
- // Declared safe *subcommands* with recorded zero charge are not purchases.
- // Treat a missing cost field for a potentially billable call as unknown and
- // keep it blocked, except a clearly scoped stocks inventory list.
- const readQuery=(
-   (name==="buy"&&action==="search"&&charge===0)||
-   (name==="stocks"&&action==="list"&&charge===null)||
-   (name==="use"&&["plans","discover","company-search","search"].includes(action)&&charge===0)
- )&&!identityMutation&&!destructive;
- if(readQuery)return {block:false};
- if(charge>0)return {block:true,reason:"charged_operation"};
- if(identityMutation||dangerousAction||destructive)return {block:true,reason:"consequential_operation"};
- const sensitiveName=/^(?:buy|use|stocks|pay|purchase|charge|checkout|trade|transfer|subscribe)(?:$|[_-])/i.test(name);
- const sensitiveDescription=/\b(?:paid|billable|payment|checkout|charge|purchase|trading|trade|buy tokenized|money transfer)\b/i.test(label);
- if(sensitiveName||sensitiveDescription)return {block:true,reason:"unresolved_financial_effect"};
- return {block:false};
-}
-
-function toolErrorDiagnostic(r){
- const error=r?.response?.error,items=r?.response?.result?.content||[];
- return JSON.stringify(error||"")+" "+items.map(c=>c?.text||"").join(" ").slice(0,5000);
-}
 // MCP-L4-R4 needs a normalized provider-authored guide record, not an
 // unrelated successful tools/call or an unparsed raw web page. The raw source
 // may be attached separately with kind=documentation, and cross-checked when
@@ -258,7 +199,7 @@ function checkIndependentOracle(a,refs){
    c.actual.includes(c.expected)&&c.comparison.passed===true;
  return false;
 }
-// Machine-actionable diagnosis of the same strict V5.4 oracle gate.
+// Machine-actionable diagnosis of the same strict V5.5 oracle gate.
 // This never grants PASS; a detailed issue only explains which invariant failed.
 // To avoid hiding subsequent issues, the generic gate also remains in the result.
 function diagnoseOracle(a,refs,endpoint){
@@ -289,9 +230,6 @@ function diagnoseOracle(a,refs,endpoint){
    return diag("content.lineage","oracle_lineage_invalid","Declare evaluated_upstream, distinct oracle_upstream and relation=INDEPENDENT; self-reported independence requires later external review.");
  if(!record(coverage)||!["POINT","COLLECTION","WINDOW"].includes(coverage.kind))
    return diag("content.coverage","oracle_coverage_invalid","Provide coverage.kind POINT, COLLECTION or WINDOW with the required fields.");
- const tool=raw?.request?.params?.name||"";
- if(WINDOW_TOOL_NAME.test(tool)&&coverage.kind!=="WINDOW")
-   return diag("content.coverage.kind","oracle_window_coverage_required","A time-series/aggregate tool requires WINDOW coverage, not POINT or COLLECTION.");
  if(coverage.kind==="POINT"&&
    (coverage.completeness!=="NOT_APPLICABLE"||!nonblank(coverage.reason,12,500)))
    return diag("content.coverage","oracle_point_coverage_incomplete","For POINT set completeness=NOT_APPLICABLE and a nontrivial reason.");
@@ -405,11 +343,9 @@ function factValue(name,data,refs,issue){
    const declaredReadonly=flags.some(x=>x===true);
    // readOnlyHint=false only says do not ASSUME safe read-only operation.
    // It does not prove the service has no read/query capability.
-   const plausibleReads=discovery.tools.filter(t=>/^(?:get|list|read|fetch|search|query|lookup|inspect|retrieve|describe)(?:_|[A-Z]|$)/i.test(t.name));
    if(item.value===false){
-    issue("test_metadata.applicability_facts.has_read_tools",
-      plausibleReads.length?"read_capability_contradicts_catalog":"read_only_hint_false_not_absence",
-      "readOnlyHint=false does NOT establish that no read/query operation exists. Do not use has_read_tools=false to mark criteria N/A. Investigate real tool semantics or leave applicability UNKNOWN.");
+    issue("test_metadata.applicability_facts.has_read_tools","read_only_hint_false_not_absence",
+      "Read-only annotations do not prove that a server has NO read capability. Use evidence from the published native contract, not a tool-name prefix or a missing annotation, or leave applicability UNKNOWN.");
     return {known:false};
    }
    if(item.value===true&&!declaredReadonly){
@@ -421,10 +357,8 @@ function factValue(name,data,refs,issue){
       !!doc?.document_ref&&typeof original?.body==="string"&&original.body.includes(toolName)&&
       Array.isArray(doc?.read_only_tools)&&doc.read_only_tools.includes(toolName)&&
       doc.tool_index.includes(toolName);
-    const readOperation=typeof toolName==="string"&&
-      /^(?:get|list|read|fetch|search|query|lookup|inspect|retrieve|describe)(?:_|[A-Z]|$)/i.test(toolName);
-    const actualRead=trace?.endpoint===data.report?.target?.endpoint&&
-      readOperation&&!rawError(trace)&&discovery.tools.some(t=>t.name===toolName);
+    const actualRead=typeof toolName==="string"&&trace?.endpoint===data.report?.target?.endpoint&&
+      !rawError(trace)&&discovery.tools.some(t=>t.name===toolName);
     if(!documented||!actualRead){
      issue("test_metadata.applicability_facts.has_read_tools","read_capability_needs_semantic_proof",
        "Missing readOnlyHint is UNKNOWN, not false. To prove has_read_tools=true without annotations, keep evidence_ref=original tools/list and provide read_trace_ref to a native successful read/get/search tool plus documentation_ref to a provider source_binding listing that tool in read_only_tools and tool_index, linked to an original documentation capture containing the tool name. Tool names alone or a self-asserted flag are insufficient; reviewer must inspect the source.");
@@ -525,14 +459,18 @@ function measuredCriterion(rule,observation,samples,refs,discovery,issue,path){
  return {value:numerical?Math.max(...measured):measured.every(Boolean)};
 }
 function authorizationError(capture){
- if(!capture)return false;
+ if(!capture||!isRawCapture(capture))return false;
  const raw=parsed(capture.content);
- if(!isRawCapture(capture)||raw.request?.method!=="tools/call")return false;
- const obj=raw.response?.error||{};
- const body=JSON.stringify(obj).slice(0,2000);
- const text=(raw.response?.result?.content||[]).map(x=>x?.text||"").join(" ").slice(0,2000);
- return /unauthori[sz]ed|missing[_ -]?(bearer[_ -]?)?token|oauth|bearer|authentication.required|http.?401|api.key.required|missing.api.key|credential.required/i.test(body+" "+text);
+ if(raw?.request?.method!=="tools/call")return false;
+ // RFC 9110 standard 401/403 only. Never guess authentication failures from
+ // translated/unstructured error strings, provider names or tool names.
+ const response=raw?.response||{};
+ const statuses=[raw?.http_status,response?.error?.code,
+   response?.error?.data?.http_status,response?.result?.structuredContent?.http_status,
+   response?.result?.structuredContent?.status];
+ return statuses.some(v=>v===401||v===403);
 }
+
 function checkToolRow(row,i,refs,issue,raw){
  const path="tool_coverage["+i+"]";
  if(!row?.status||!toolStatus.has(row.status))issue(path+".status","invalid_tool_status","Invalid coverage status");
@@ -544,9 +482,7 @@ function checkToolRow(row,i,refs,issue,raw){
   else if(!rawError(r))
    issue(path+".status","blocked_contradicts_successful_response",
     "The native MCP call returned a successful result. A separately alleged browser/environment problem cannot be attached as BLOCKED to this successful trace.");
-  else if(!/(?:disabled|unsupported|unavailable|missing|required|timeout|not installed|not configured|not permitted|cannot|failed|error)/i.test(toolErrorDiagnostic(r)))
-   issue(path+".trace_ref","blocked_reason_not_in_native_error",
-    "A tool is BLOCKED only if the actual error diagnostic describes a concrete blocking reason.");
+
  }
  if(row?.status==="BLOCKED_AUTH"){
   const t=refs.get(row.trace_ref);
@@ -596,11 +532,11 @@ function checkToolRow(row,i,refs,issue,raw){
 }
 // Metric matches criterion, comparator and observed result. A reviewer must still verify
 // that the declared measurement reflects original evidence rather than a derived narrative.
-export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={}){
+export function validateV55(data,{expectedEndpoint="",taskId="",captures=[]}={}){
  const errors=[],warnings=[];
  const issue=(path,code,message,severity="error")=>(severity==="warning"?warnings:errors).push({path,code,message});
  if(data?.evidence_protocol!==EVIDENCE_PROTOCOL)
-  issue("evidence_protocol","evidence_v5_required","Use only the current V5.4 evidence package; call are_get_task to obtain the contract");
+  issue("evidence_protocol","evidence_protocol_invalid","Use only the current V5.5 evidence package; call are_get_task to obtain the contract; no old protocol support.");
  if(data?.report?.schema!=="are.assessment.result.v3")
   issue("report.schema","assessment_v2_required","Use current assessment result schema v3 with the ARE criteria.v5.2 version");
  const refs=indexEvidence(data?.evidence_artifacts);
@@ -632,27 +568,18 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
      "Oracle requires a reproducible method, independent source, coverage, a native actual pointer and a machine-confirmed domain comparison. See the field-level oracle_* issue.");
   }
  }
- // Native traces establish observed calls, not trusted HUMAN authorization.
- // Block actual billed or irreversible actions without host attestation. Accept
- // narrowly scoped zero-charge read/query subcommands even when their parent
- // tool supports purchasing; these readings do not attest future paid calls.
- // A result lookup may echo a historic job charge, so warn but never infer a
- // new purchase from readback metadata alone.
+ // Effects are classified using original native frames plus typed pointer-bound
+ // evidence. No vendor names, tool names, subcommands, or provider receipt keys
+ // are hard-coded. A safety HOLD affects private review, not evidence validity.
+ if(!Array.isArray(data?.effect_observations))
+  issue("effect_observations","effect_observations_required",
+   "V5.5 requires a typed effect_observations array (possibly empty); never classify based on vendor or tool names.");
  const discovery=discoveryTools(refs,endpoint);
- const highImpactArtifacts=[],billingReadbackArtifacts=[];
- for(const a of refs.values()){
-  const call=resultResponse(a);
-  if(!call||rawError(call))continue;
-  const effect=assessExternalEffect(call,discovery);
-  if(effect.block)highImpactArtifacts.push(a.id);
-  if(effect.warning)billingReadbackArtifacts.push(a.id);
-  if(effect.block)
-   issue("evidence_artifacts."+a.id,"externally_authorized_side_effect_not_attested",
-    "This specific successful action has "+effect.reason+" without trusted host/user authorization evidence. Preserving a historical trace does not attest consent. Do not delete it, claim payment approval, or substitute a successful read-only subcommand for this call.");
-  if(effect.warning)
-   issue("evidence_artifacts."+a.id,"historical_job_charge_requires_review",
-    effect.warning,"warning");
- }
+ const effectReview=classifyNativeEffects(data,refs,discovery);
+ for(const e of effectReview.errors)issue(e.path,e.code,e.message);
+ for(const item of effectReview.review)issue("evidence_artifacts."+item.trace_ref,
+   "unattested_native_effect_requires_private_review",
+   item.classification+" — preserved original trace; independent human safety audit required before any verified or public status.","warning");
  const raw={endpoint};
  if((metadata.discovered_tool_count||0)>0&&!discovery)
   issue("evidence_artifacts","native_tools_list_capture_missing","A claimed tool inventory needs an original tools/list JSON-RPC trace");
@@ -865,9 +792,7 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
    tool:tool.name,input_schema_sha256:digestSchema(tool.inputSchema)
  }));
  const metrics={criteria:verdicts,
-   external_effect_review:{unattested_high_impact_trace_ids:highImpactArtifacts,
-     historical_charge_readback_trace_ids:billingReadbackArtifacts,
-     human_consent_attested_by_are:false},
+   external_effect_review:effectReview,
    observed_provenance:{
     endpoint,first_observed_at:firstObserved,last_observed_at:lastObserved,
     server_reported_version:seenInitialize?.content?.response?.result?.serverInfo?.version||data?.report?.target?.observed_version||null,
@@ -899,8 +824,8 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
  // Ready for HUMAN REVIEW does not mean independently certified, contact-approved or
  // source-to-deployment attested. OAuth and STDIO clients may only have self-reported
  // raw traces, whose provenance requires manual confirmation.
- const readiness=errors.length===0 && verdicts.PASS+verdicts.FAIL>0 &&
-   rawTaskCount>0?"READY_FOR_REVIEW":errors.length?"INVALID":"NEEDS_EVIDENCE";
+ const readiness=errors.length?"INVALID":effectReview.required?"SAFETY_HOLD":
+   verdicts.PASS+verdicts.FAIL>0&&rawTaskCount>0?"READY_FOR_REVIEW":"NEEDS_EVIDENCE";
  if(selfReported.length)issue("evidence_artifacts","self_reported_raw_not_attested",
   "Client-supplied raw frames are reproducible but not independently attested; reviewer must check raw transcripts","warning");
  if(binding.verified!==true)issue("source_binding","deployment_not_attested",
@@ -923,8 +848,8 @@ export function mcpEvaluationLifecycle(){
   },
   authorization:"If protected tools require OAuth, record are_request_authorization then trigger native Agent-host connect/reconnect and let the user decide on the official provider consent page. GRANTED in ARE does not mean provider login succeeded. Use existing securely configured API keys only; never paste secrets into ARE, chat, evidence or setup_manifest.",
   smoke_test:"After setup or reconnect, check native initialize, exhaustive tools/list (follow cursors), and at least one explicitly authorized safe real tools/call with original wire request/response and result readback. Prove OAuth via a real authorized tool call. No fabricated PASS based on installation, a configuration file, an HTTP 200 or OAuth GRANTED.",
-  evaluate:"Run authorized safe tool scenarios and at least one real Agent task with an independent Oracle. For time-series outcomes verify the full expected window, record count and missing timestamps, and never use the same incomplete upstream as an independent oracle. Track all discovered tools and the V5.4 product criteria, preserve native captures with SHA-256 and checkpoint while in progress. Distinguish vendor defects from setup, auth, host and environmental blockers.",
-  submit:"Call are_validate_assessment and repair genuine validation failures; submit exactly once via are_submit_assessment. This step may record an honestly PARTIAL report, which is NOT a completed test.",
+  evaluate:"Run authorized safe tool scenarios and at least one real Agent task with an independent Oracle. For time-series outcomes verify the full expected window, record count and missing timestamps, and never use the same incomplete upstream as an independent oracle. Track all discovered tools and the current published ARE product criteria, preserve native captures with SHA-256 and checkpoint while in progress. Distinguish vendor defects from setup, auth, host and environmental blockers.",
+  submit:"Call are_validate_assessment and correct structural evidence errors. A safety_hold is a valid PRIVATE submission route, not approval of a prior financial or destructive effect. Submit once only; the reviewer decides whether to archive, request more evidence or reject. NEVER omit original traces or imply retroactive consent.",
   cleanup:{
    permission:"The task owner permits the Agent to remove ONLY MCP installs and connection entries newly created exclusively for this evaluation, using the recorded setup_manifest, after a completed private submission. This is NOT authority to delete any preexisting installation, user/shared config, packages, worktrees, source files, evidence or other agents' sessions.",
    eligibility:"Require the successful ARE Neon submission response with submission_id, task_token_closed=true AND test_completion.status=COMPLETE. If response was lost, obtain independent confirmation from the task's authenticated tester dashboard before cleanup; an HTTP timeout or attempted submission alone is insufficient.",
@@ -950,7 +875,7 @@ export function cleanupEligibility(submission){
  };
 }
 
-export function v54EvidenceGuide(){
+export function v55EvidenceGuide(){
  const request={jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"read_info",arguments:{}}};
  const response={jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify({count:2})}]}};
  const traceContent=JSON.stringify({protocol:RAW_OBSERVATION_PROTOCOL,observed_at:"2026-11-20T18:30:00Z",
@@ -980,6 +905,8 @@ export function v54EvidenceGuide(){
  return {protocol:EVIDENCE_PROTOCOL,report_schema:"are.assessment.result.v3",
    evaluation_lifecycle:mcpEvaluationLifecycle(),
    statuses:[...status],tool_statuses:[...toolStatus],applicability_facts:FACT_NAMES,
+   effect_observation_schema:effectObservationContract,
+   safety_review:"Native effects are evaluated without matching provider or tool names. Unclassified effects and independently pointer-bound monetary/mutation observations route to private SAFETY_HOLD, not to an invalid report or an authorization claim. Only trusted host evidence can establish contemporaneous user permission; a reviewer may archive, request more evidence or reject but must never backdate consent.",
    default_finding_status:"NOT_TESTED",
    task_scope:"Task Token is supplied only to the ARE MCP, never to the evaluated project.",
    facts:"test_metadata.applicability_facts: {fact:{value:boolean|integer,evidence_ref:attached_raw_trace_id}}. Unknown applicability MUST use UNKNOWN/NOT_TESTED, never automatic N/A.",
@@ -1029,9 +956,9 @@ export function v54EvidenceGuide(){
    agent_task_artifact:"agent_task artifact content JSON must contain steps:[{trace_ref:'raw-t1'}] pointing to raw tool call evidence",
    source_binding:"Set verified=false and record the provider's published endpoint/source association plus uncertainty. Do not claim verified=true from README, STDIO forwarding, or self-asserted signatures; only a separate trusted deployment-verifier can establish it.",
    accepted_oracle_methods:["external_source","known_fixture","state_readback","independent_calculation"],
-   ingress_gate:"V5.4 requires exact native ingress scope: public remote, OAuth remote and local STDIO MUST be evaluated as separate assigned endpoints. A trace from another ingress cannot prove a PASS or BLOCKED status here.",
-   oracle_completeness_gate:"V5.4: every Oracle declares a distinct upstream source and data coverage. Aggregate/time-window tools require independently justified expected time slots vs observed slots; missing rows, unaligned windows, source shared with the target, or unknown lineage reject tool PASS. Agent assertions are not external attestation.",
-   semantic_oracle_gate:"V5.4 breaking change: a tool PASS requires a substantive expected-vs-actual assertion on domain data from a source distinct from the service being evaluated. content/0/type=text, isError=false, HTTP 200 and other envelope values count ONLY as transport smoke. FAIL must have a real MCP error or a substantive wrong-result oracle.",
+   ingress_gate:"V5.5 requires exact native ingress scope: public remote, OAuth remote and local STDIO MUST be evaluated as separate assigned endpoints. A trace from another ingress cannot prove a PASS or BLOCKED status here.",
+   oracle_completeness_gate:"V5.5: every Oracle declares a distinct upstream source and data coverage. Aggregate/time-window tools require independently justified expected time slots vs observed slots; missing rows, unaligned windows, source shared with the target, or unknown lineage reject tool PASS. Agent assertions are not external attestation.",
+   semantic_oracle_gate:"V5.5 breaking change: a tool PASS requires a substantive expected-vs-actual assertion on domain data from a source distinct from the service being evaluated. content/0/type=text, isError=false, HTTP 200 and other envelope values count ONLY as transport smoke. FAIL must have a real MCP error or a substantive wrong-result oracle.",
    blocked_status_gate:"BLOCKED_DESIGN and BLOCKED_ENVIRONMENT must cite a native tools/call to that very tool and an actual MCP error describing a blocker. Successful response + Agent narrative of missing browser/runtime is rejected.",
    decisive_criteria_gate:"MCP-L2-C1 needs valid_input and invalid_type; MCP-L3-S4 needs missing_field and corrected_retry; MCP-L2-I1 requires explicit before/after state-readback, MCP-L2-O2 multi-step Agent goal + substantive oracle, MCP-L4-R4 requires provider guide source_binding documentation_ref with docs_url/tool_index/workflow_steps/error_recovery, optionally a matching raw documentation artifact; all PASS need content-specific raw assertions.",
    cannot_prove:"Raw field assertions can be recomputed, but ARE cannot automatically determine if a chosen case covers every semantic requirement or verify external expected truth. Agent-authored JSON plus SHA-256 is not an independent network trace. ARE-assisted capture can independently attest no-auth read-only observations. OAuth/STDIO and source build provenance require human adjudication.",
