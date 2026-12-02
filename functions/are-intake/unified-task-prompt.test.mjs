@@ -53,7 +53,7 @@ test("official-only services may lack a verified GitHub repository without fake 
  const prompt=unifiedTaskPrompt("OFFICIAL_PREFLIGHT",amap);
  assert.match(prompt,/官方仓库未核实/);
  assert.doesNotMatch(prompt,/github\.com\/null/);
- assert.doesNotMatch(prompt,/32 项 PASS/);
+ assert.match(prompt,/不能获得 32 项 PASS/);
  assert.throws(()=>unifiedTaskPrompt("FORMAL_ASSESSMENT",task,null,plan),/formal_task_context_missing/);
  assert.throws(()=>unifiedTaskPrompt("RANDOM",task),/unknown_are_task_stage/);
 });
