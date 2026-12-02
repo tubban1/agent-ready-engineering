@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {Script} from "node:vm";
 import {officialPilotAction,PILOT_LIST_SQL,PILOT_MY_SQL,PILOT_CLAIM_SQL,PILOT_SUBMIT_SQL} from "./official-pilot.mjs";
 import {withOfficialPilotPage} from "./official-pilot-page.mjs";
+import {unifiedTaskPrompt} from "./unified-task-prompt.mjs";
 import {pipelinePage} from "./pipeline-page.mjs";
 const session="ares_"+"A".repeat(43);
 const cookie={"cookie":"are_tester="+session,"origin":"https://are.world2.co","content-type":"application/json"};
@@ -40,6 +41,8 @@ test("Claim requires same-origin and never issues formal assessment credential",
  assert.equal(valid.data.not_full_assessment,true);
  assert.equal(valid.data.task_token,undefined);
  assert.match(valid.data.instructions,/not|NOT|32/);
+ assert.equal(valid.data.instructions,unifiedTaskPrompt("OFFICIAL_PREFLIGHT",target));
+ assert.match(valid.data.instructions,/REVIEW_PENDING/);
 });
 test("Preflight submission stores scoped unknown outcomes without inventing PASS",async()=>{
  let saved=null;
