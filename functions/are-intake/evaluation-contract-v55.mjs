@@ -4,6 +4,7 @@
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
 import {createHash} from "node:crypto";
 import {classifyNativeEffects,effectObservationContract} from "./effect-classification.mjs";
+import {externalOracleSourceCheck} from "./oracle-source-integrity.mjs";
 
 export const EVIDENCE_PROTOCOL="are.evidence.v5.5";
 export const RAW_OBSERVATION_PROTOCOL="mcp.raw-observation.v1";
@@ -129,6 +130,7 @@ function oracleScope(c,refs){
 }
 function semanticOracle(a,refs,endpoint){
  if(!checkIndependentOracle(a,refs))return false;
+ if(!externalOracleSourceCheck(a,refs).valid)return false;
  const o=parsed(a.content);
  if(!oracleScope(o,refs)||!substantivePointer(o.actual_pointer))return false;
  // A provider's own output is not an independent oracle for that same output.
@@ -214,6 +216,9 @@ function diagnoseOracle(a,refs,endpoint){
  const capture=refs.get(c.trace_ref);
  if(!isRawCapture(capture,{method:"tools/call"}))
    return diag("content.trace_ref","oracle_native_tool_trace_missing","trace_ref must identify one original native tools/call response.");
+ const independent=externalOracleSourceCheck(a,refs);
+ if(!independent.valid)
+   return diag("content.source_snapshot_ref",independent.code,independent.message);
  const raw=parsed(capture.content);
  const actual=fromPointer(raw.response,c.actual_pointer);
  if(!actual.valid)
@@ -907,6 +912,7 @@ export function v55EvidenceGuide(){
    statuses:[...status],tool_statuses:[...toolStatus],applicability_facts:FACT_NAMES,
    effect_observation_schema:effectObservationContract,
    safety_review:"Native effects are evaluated without matching provider or tool names. Unclassified effects and independently pointer-bound monetary/mutation observations route to private SAFETY_HOLD, not to an invalid report or an authorization claim. Only trusted host evidence can establish contemporaneous user permission; a reviewer may archive, request more evidence or reject but must never backdate consent.",
+   external_oracle_binding:"external_source Oracle requires a separate content-addressed oracle_snapshot {protocol:'oracle.external-http-snapshot.v1',source_url,captured_at,http_status:200,body:<original JSON HTTP response string>}; oracle must include source_snapshot_ref and source_value_pointer, and expected must equal the exact source response value. This prevents copied agent results from masquerading as independent truth; external snapshot authenticity itself still needs human or ARE server verification.",
    default_finding_status:"NOT_TESTED",
    task_scope:"Task Token is supplied only to the ARE MCP, never to the evaluated project.",
    facts:"test_metadata.applicability_facts: {fact:{value:boolean|integer,evidence_ref:attached_raw_trace_id}}. Unknown applicability MUST use UNKNOWN/NOT_TESTED, never automatic N/A.",
