@@ -109,7 +109,7 @@ export const PILOT_FORMAL_SQL=[
  "RETURNING id,cohort_id,repository_key,title,instructions,assignee_id,assessor_organization,expires_at,created_at,plan_snapshot),",
  "linked AS (UPDATE are_eval.private_official_pilot_targets o",
  "SET formal_task_id=c.id,updated_at=now() FROM created c",
- "WHERE o.slug=c.plan_snapshot->>'official_slug' RETURNING c.id),",
+ "WHERE o.slug=c.plan_snapshot->>'official_slug' RETURNING c.id)",
  "SELECT COALESCE((SELECT row_to_json(c) FROM created c JOIN linked l ON l.id=c.id),'null'::json)::text"
 ].join(" ");
 const statusSet=new Set(["CONNECTED","AUTH_REQUIRED","SETUP_BLOCKED","UNKNOWN"]);
