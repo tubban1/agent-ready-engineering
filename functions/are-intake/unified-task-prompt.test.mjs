@@ -69,7 +69,7 @@ test("generated production pages embed the same generator and compile as browser
  assert.match(extract(combined),/unifiedTaskPrompt\('OFFICIAL_PREFLIGHT',p\)/);
  assert.match(extract(combined),/unifiedTaskPrompt\('FORMAL_ASSESSMENT',task,secret,plan\)/);
  assert.equal(extract(combined).match(/function unifiedTaskPrompt\(/g)?.length,1);
- assert.match(combined,/官方 MCP 预检任务/);
+ assert.match(combined,/官方 MCP 完整评测任务/);
  assert.match(combined,/正式评测任务/);
  assert.match(combined,/\/v3\/tester\/pilot\/submit/);
  assert.match(combined,/\/v3\/tester\/claim/);
