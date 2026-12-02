@@ -105,6 +105,7 @@ test("task-only credential cannot read owner verification, release or other task
 test("owner verified review requires actual complete tool inventory; draft remains private",async()=>{
  const calls=[],report={runs:[{id:uid,state:"READY_FOR_REVIEW",decisive_count:1,verified_task_count:1,
   integrity_readiness:"READY_FOR_REVIEW",test_completion:{status:"COMPLETE",reasons:[]},
+  safety_review:{status:"NORMAL_REVIEW",required:false,incidents:[]},
   integrity_metrics:{raw_agent_tasks:1,raw_tool_traces:1},
   tool_coverage:[{name:"get",status:"PASS",oracle_ref:"source-oracle"}],
   blockers:[],test_metadata:{discovered_tool_count:1},
@@ -161,6 +162,37 @@ test("one active token per project is enforced by atomic row lock; VERIFIED cons
  assert.doesNotMatch(Q.TASK_LIST,/invite_id/);
 });
 
+test("Reviewer may archive a native-effect incident privately without certifying permission",async()=>{
+ const incident={id:uid,state:"NEEDS_EVIDENCE",safety_review:{
+   status:"SAFETY_HOLD",required:true,authorization_verified:false,
+   incidents:[{trace_ref:"original-tool-capture",classification:"MONETARY_CHARGE",reason:"Original positive effect receipt"}]}};
+ const recorded=[];
+ const api=makeHandler({env,sql:async(q,args)=>{
+   if(q===Q.REVIEWS)return {runs:[incident]};
+   if(q===Q.REVIEW_INSERT){recorded.push(args);return {run_id:uid,decision:args[1]}}
+   return null;
+ }});
+ const explanation="Original native response and independent financial evidence were compared. The authorization record is absent and the stored report remains private without certification.";
+ const reviewed=await api(request("/v3/review/decision",owner,{
+   id:uid,decision:"REVIEWED_PRIVATE",explanation}));
+ assert.equal(reviewed.status,200);
+ assert.equal(recorded[0][1],"REVIEWED_PRIVATE");
+ const verify=await api(request("/v3/review/decision",owner,{
+   id:uid,decision:"VERIFIED",explanation}));
+ assert.equal(verify.status,400);
+ const draft=Q.PUBLICATION_DRAFT,approve=Q.PUBLICATION_APPROVE;
+ assert.match(draft,/safety_review/);
+ assert.match(approve,/safety_review/);
+ assert.match(Q.REVIEWS,/safety_review/);
+});
+test("A private archival decision cannot be applied to reports with no native incident",async()=>{
+ const api=makeHandler({env,sql:async q=>q===Q.REVIEWS?{runs:[{id:uid,
+   safety_review:{status:"NORMAL_REVIEW",required:false,incidents:[]}}]}:null});
+ const explanation="This is a deliberately long account of a review that cannot be applied to an ordinary report because there is no incident.";
+ const response=await api(request("/v3/review/decision",owner,{
+   id:uid,decision:"REVIEWED_PRIVATE",explanation}));
+ assert.equal(response.status,400);
+});
 test("generated Agent prompt is genuinely generic across unrelated MCP projects",()=>{
  const html=pipelinePage();
  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];

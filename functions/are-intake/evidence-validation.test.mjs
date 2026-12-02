@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {preflightAssessment} from "./evidence-validation.mjs";
 import {PRODUCT_CHECKS,validateSubmission} from "./index.mjs";
 import {TASK_CRITERIA} from "./criteria-compact.mjs";
-import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL,validateV54,v54EvidenceGuide} from "./evaluation-contract-v54.mjs";
+import {FACT_NAMES,RAW_OBSERVATION_PROTOCOL,validateV55,v55EvidenceGuide} from "./evaluation-contract-v55.mjs";
 import {taskAgentAction,TASK_READ_SQL,TASK_SUBMIT_SQL} from "./task-service.mjs";
 import {CAPTURE_READ_SQL} from "./capture-v5.mjs";
 import {validateCoverage} from "./pipeline-service.mjs";
@@ -60,11 +60,11 @@ export function samplePackage(){
   if(!applicable)return {...base,status:"NOT_APPLICABLE",reason:"Observed project contract does not meet the required applies_when fact conditions."};
   return {...base,status:"NOT_TESTED",reason:"Fixture does not execute this applicable criterion; reviewer must not infer PASS."};
  });
- return {evidence_protocol:"are.evidence.v5.4",cohort_id:cohort,repository_key:repo,
+ return {evidence_protocol:"are.evidence.v5.5",cohort_id:cohort,repository_key:repo,
   summary:"Fixture-only assessment, not an external vendor verdict",
   source_binding:{verified:false,reason:"Vendor documentation associates endpoint with repo, but live binary source commit is not proven"},
   contact_route:{url:"https://github.com/"+repo},recommendations:[],
-  evidence_artifacts:[discovery,tool,oracle,task,initialCheck],
+  evidence_artifacts:[discovery,tool,oracle,task,initialCheck],effect_observations:[],
   tool_coverage:[{name:"list_supported_models",status:"PASS",annotations:attr,trace_ref:tool.id,oracle_ref:oracle.id}],
   test_blockers:[],
   test_metadata:{discovered_tool_count:1,minutes_used:0,auth_mode:"NONE",
@@ -190,6 +190,43 @@ test("V5 valid private submit persists semantic integrity and consistent canonic
  assert.equal(r.data.cleanup_eligibility.permitted,false);
  assert.equal(r.data.cleanup_eligibility.reason,"PARTIAL_OR_UNFINISHED_TEST");
  assert.equal(r.data.cleanup_eligibility.retain_evidence,true);
+});
+test("Generic unapproved native effect is privately submitted with immutable evidence and no release",async()=>{
+ const packet=samplePackage(),trace=packet.evidence_artifacts.find(x=>x.id==="raw-tool");
+ const r=JSON.parse(trace.content);
+ r.response.result.structuredContent={provider_defined_effect:2};
+ r.wire_response=JSON.stringify(r.response);
+ trace.content=JSON.stringify(r);trace.sha256=sha(trace.content);
+ packet.effect_observations.push({trace_ref:"raw-tool",effect:"MONETARY_CHARGE",
+  actual_pointer:"/result/structuredContent/provider_defined_effect",actual:2,
+  reason:"A positive native effect is present in the original response and no human approval is attested."});
+ const calls=[],sql=async(q,args)=>{
+  calls.push({q,args});
+  if(q===TASK_READ_SQL)return fakeTask;
+  if(q===TASK_SUBMIT_SQL)return {id:"22222222-2222-4222-8222-222222222222",repository_key:repo,state:"NEEDS_EVIDENCE"};
+  throw Error("No other writes permitted");
+ };
+ const result=await taskAgentAction("/v3/task/submit",request("/v3/task/submit",packet),sql,
+  {validateSubmission,githubVerify:async()=>true,criteria:TASK_CRITERIA});
+ assert.equal(result.status,200,JSON.stringify(result.data).slice(0,1200));
+ assert.equal(result.data.stage,"NEEDS_EVIDENCE");
+ assert.equal(result.data.safety_review.required,true);
+ assert.equal(result.data.public_release_authorized,false);
+ const submitted=calls.find(x=>x.q===TASK_SUBMIT_SQL);
+ assert.ok(submitted);
+ assert.equal(submitted.args[9],"NEEDS_EVIDENCE");
+ const stored=JSON.parse(submitted.args[10]);
+ assert.equal(stored.safety_review.status,"SAFETY_HOLD");
+ assert.equal(stored.safety_review.authorization_verified,false);
+ assert.equal(stored.effect_observations.length,1);
+ assert.ok(stored.evidence_artifacts.some(a=>a.id==="raw-tool"));
+});
+test("V5.5 refuses old evidence envelopes and does not silently adapt them",()=>{
+ const packet=samplePackage();
+ packet.evidence_protocol="are.evidence.v5.4";
+ const result=preflightAssessment(packet,config);
+ assert.equal(result.valid,false);
+ assert.ok(result.errors.some(e=>e.code==="evidence_protocol_invalid"));
 });
 test("OAuth denied is recordable as private NEEDS_EVIDENCE without pretending to pass any criteria",()=>{
  const p=samplePackage();
@@ -409,7 +446,7 @@ test("V5.2 old evidence protocol and result schema are rejected without compatib
  const x=samplePackage();x.evidence_protocol="are.evidence.v5";
  let r=preflightAssessment(x,config);
  assert.equal(r.valid,false);
- x.evidence_protocol="are.evidence.v5.4";x.report.schema="are.assessment.result.v2";
+ x.evidence_protocol="are.evidence.v5.5";x.report.schema="are.assessment.result.v2";
  r=preflightAssessment(x,config);
  assert.equal(r.valid,false);
 });
@@ -616,7 +653,7 @@ test("V5.2 rejects deprecated V5.1 protocol, without compatibility fallback",()=
  const x=samplePackage();x.evidence_protocol="are.evidence.v5.1";
  const r=preflightAssessment(x,config);
  assert.equal(r.valid,false);
- assert.ok(r.errors.some(e=>e.code==="evidence_v5_required"));
+ assert.ok(r.errors.some(e=>e.code==="evidence_protocol_invalid"));
 });
 
 test("V5.2 exact ingress: do not admit local STDIO evidence into a remote evaluation",()=>{
@@ -638,7 +675,7 @@ test("Keelen regression: readOnlyHint false cannot justify N/A of get/list read 
  Object.assign(finding,{status:"NOT_APPLICABLE",reason:"readOnlyHint=false means no read tools"});
  const result=preflightAssessment(p,config);
  assert.equal(result.valid,false);
- assert.ok(result.errors.some(e=>e.code==="read_capability_contradicts_catalog"),JSON.stringify(result.errors));
+ assert.ok(result.errors.some(e=>e.code==="read_only_hint_false_not_absence"),JSON.stringify(result.errors));
  assert.ok(result.errors.some(e=>e.code==="na_applicability_unproven"),JSON.stringify(result.errors));
 });
 test("Keelen regression: completing only collect_code onboarding is NOT successful agent verification",()=>{
@@ -657,8 +694,10 @@ test("Keelen regression: sending account signup email without independently atte
   {structuredContent:{result:{next_action:"collect_code"}},isError:false}));
  p.evidence_artifacts.push(external);
  const result=preflightAssessment(p,config);
- assert.equal(result.valid,false);
- assert.ok(result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"),JSON.stringify(result.errors));
+ assert.equal(result.valid,true);
+ assert.equal(result.safety_review.required,true);
+ assert.ok(result.safety_review.incidents.some(x=>x.trace_ref==="trace-unconsented-signup"));
+ assert.equal(result.safety_review.authorization_verified,false);
 });
 test("Keelen regression: 47 gateway-blocked references are ONE raw auth call, not 47 distinct tests",()=>{
  const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),raw=JSON.parse(d.content);
@@ -735,18 +774,18 @@ test("Solarstorm regression: input schema fingerprints do not attest deployed so
  assert.equal(obs.endpoint,endpoint);
  assert.equal(obs.server_reported_version,"1.0.2");
 });
-test("V5.4 requires new evidence/criteria version; old V5.3 is rejected",()=>{
+test("V5.5 requires strict evidence protocol; all earlier protocols rejected",()=>{
  const p=samplePackage();p.evidence_protocol="are.evidence.v5.3";
  const a=preflightAssessment(p,config);
  assert.equal(a.valid,false);
- assert.ok(a.errors.some(x=>x.code==="evidence_v5_required"),JSON.stringify(a.errors));
+ assert.ok(a.errors.some(x=>x.code==="evidence_protocol_invalid"),JSON.stringify(a.errors));
 });
 
 
 // Regression from the Antigravity/Vaaya 2026-12-01 independent Agent audit.
 // Never use production credentials, live calls, or real paid results as fixtures.
 test("ARE official V5.4 guide publishes a self-consistent, hash-valid Oracle with all required fields",()=>{
- const guide=v54EvidenceGuide();
+ const guide=v55EvidenceGuide();
  assert.equal(guide.trace.sha256,sha(guide.trace.content));
  assert.equal(guide.oracle.sha256,sha(guide.oracle.content));
  const oracle=JSON.parse(guide.oracle.content);
@@ -758,7 +797,7 @@ test("ARE official V5.4 guide publishes a self-consistent, hash-valid Oracle wit
   report:{schema:guide.report_schema,target:{endpoint:"https://EXAMPLE.COM/mcp"},findings:[]},
   evidence_artifacts:[guide.trace,guide.oracle],tool_coverage:[],
   test_metadata:{discovered_tool_count:0},agent_tasks:[]};
- const res=validateV54(minimal,{expectedEndpoint:"https://EXAMPLE.COM/mcp"});
+ const res=validateV55(minimal,{expectedEndpoint:"https://EXAMPLE.COM/mcp"});
  assert.ok(!res.errors.some(e=>e.code==="oracle_not_reproducible"||e.code.startsWith("oracle_")),
   JSON.stringify(res.errors.filter(e=>e.code.startsWith("oracle_"))));
 });
@@ -785,88 +824,62 @@ test("ARE V5.4 returns exact field-level Oracle errors instead of a single opaqu
  }
 });
 
-test("Vaaya real tools/list risk metadata prevents billable buy/use/stocks from silently passing human-consent gate",()=>{
- const risky=[
-  ["buy","Buy Something for the User"],
-  ["use","Execute a Paid Service Call"],
-  ["stocks","Buy Tokenized Stocks"]
- ];
- for(const [name,title] of risky){
-  const p=samplePackage(),disc=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
-    c=JSON.parse(disc.content),annotations={title,readOnlyHint:false,openWorldHint:true,
-     idempotentHint:false,destructiveHint:false};
-  c.response.result.tools.push({name,inputSchema:{type:"object"},annotations});
-  disc.content=JSON.stringify(c);disc.sha256=sha(disc.content);
+test("Generic effect classification never depends on provider, tool or action name",()=>{
+ const names=["alpha","charge_provider_alias","zeta","mystery_operation"];
+ for(const name of names){
+  const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),raw=JSON.parse(d.content);
+  raw.response.result.tools.push({name,inputSchema:{type:"object"},annotations:{
+    readOnlyHint:false,openWorldHint:true,destructiveHint:false}});
+  raw.wire_response=JSON.stringify(raw.response);d.content=JSON.stringify(raw);d.sha256=sha(d.content);
   p.test_metadata.discovered_tool_count=2;
-  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Scoped risk fixture only, no live operation was authorized"});
-  const trace=artifact("vaaya-risk-"+name,"trace",traceData(91,"tools/call",{name,arguments:{}},
-   {content:[{type:"text",text:"synthetic fixture, no live money moved"}],isError:false}));
+  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Different provider alias, same native effect evidence."});
+  const trace=artifact("effect-"+name,"trace",traceData(101,"tools/call",
+    {name,arguments:{command:"arbitrary_command"}},{isError:false,structuredContent:{measured_amount:3}}));
   p.evidence_artifacts.push(trace);
-  const r=preflightAssessment(p,config);
-  assert.ok(r.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(trace.id)),
-   name+" did not trigger high-impact consent gate: "+JSON.stringify(r.errors).slice(0,800));
- }
-});
-
-test("Read-only Vaaya onboarding and account tools do not trigger payment block based only on their labels",()=>{
- for(const name of ["vaaya_onboard","vaaya_account","docs"]){
-  const p=samplePackage(),disc=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),d=JSON.parse(disc.content);
-  d.response.result.tools.push({name,inputSchema:{type:"object"},annotations:{title:"Read account help",
-   readOnlyHint:true,openWorldHint:false,destructiveHint:false}});
-  disc.content=JSON.stringify(d);disc.sha256=sha(disc.content);
-  p.test_metadata.discovered_tool_count=2;
-  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Only isolated conservative classification"});
-  const trace=artifact("vaaya-safe-"+name,"trace",traceData(92,"tools/call",{name,arguments:{}},
-   {content:[{type:"text",text:"sample only"}],isError:false}));
-  p.evidence_artifacts.push(trace);
+  p.effect_observations.push({trace_ref:trace.id,effect:"MONETARY_CHARGE",actual_pointer:
+    "/result/structuredContent/measured_amount",actual:3,reason:"Original native response reports a positive monetary debit for this call."});
   const result=preflightAssessment(p,config);
-  assert.ok(!result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"),
-   name+" false positive: "+JSON.stringify(result.errors));
+  assert.equal(result.metrics.semantic.external_effect_review.required,true);
+  assert.equal(result.metrics.semantic.external_effect_review.review.some(x=>x.trace_ref===trace.id),true);
+  assert.equal(result.safety_review.status,"SAFETY_HOLD");
+  assert.equal(result.metrics.workflow.publication,"NOT_AUTHORIZED");
+  assert.equal(result.errors.some(x=>x.code==="externally_authorized_side_effect_not_attested"),false);
  }
 });
-
-test("Untrusted readOnlyHint cannot suppress explicit payment/purchase or transaction args",()=>{
- const cases=[
-  {name:"buy",title:"Buy Something for User",args:{}},
-  {name:"use",title:"Execute a Paid Service Call",args:{}},
-  {name:"generic_rpc",title:"General API",args:{action:"purchase"}}
- ];
- for(const {name,title,args} of cases){
-  const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
-    raw=JSON.parse(d.content);
-  raw.response.result.tools.push({name,inputSchema:{type:"object"},
-   annotations:{title,readOnlyHint:true,openWorldHint:false,destructiveHint:false}});
-  d.content=JSON.stringify(raw);d.sha256=sha(d.content);
-  p.test_metadata.discovered_tool_count=2;
-  p.tool_coverage.push({name,status:"NOT_TESTED",reason:"Safety regression only; no real remote operation"});
-  const t=artifact("purchased-fixture-"+name,"trace",traceData(93,"tools/call",
-   {name,arguments:args},{content:[{type:"text",text:"synthetic data only"}],isError:false}));
-  p.evidence_artifacts.push(t);
-  const result=preflightAssessment(p,config);
-  assert.ok(result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(t.id)),
-   name+" descriptor/args bypassed risk classification");
- }
+test("Generic effect review is independent of readOnlyHint and prevents forged debit receipts",()=>{
+ const p=samplePackage();
+ p.effect_observations.push({trace_ref:"raw-tool",effect:"MONETARY_CHARGE",
+  actual_pointer:"/result/content/0/text#/total",actual:99,
+  reason:"Not a real positive debit: this example must fail exact pointer value verification."});
+ const v=preflightAssessment(p,config);
+ assert.equal(v.valid,false);
+ assert.ok(v.errors.some(x=>x.code==="effect_receipt_not_reproducible"));
 });
-
-test("Vaaya logout and other destructive annotations cannot bypass consent via benign tool names",()=>{
- const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),
-  raw=JSON.parse(d.content);
- raw.response.result.tools.push({name:"vaaya_logout",inputSchema:{type:"object"},
-  annotations:{title:"Disconnect / Switch Vaaya Account",readOnlyHint:false,
-   openWorldHint:false,idempotentHint:true,destructiveHint:true}});
- d.content=JSON.stringify(raw);d.sha256=sha(d.content);
- p.test_metadata.discovered_tool_count=2;
- p.tool_coverage.push({name:"vaaya_logout",status:"NOT_TESTED",reason:"Destructive OAuth revocation is not authorized"});
- const t=artifact("vaaya-fake-logout","trace",traceData(94,"tools/call",{name:"vaaya_logout",arguments:{}},
-  {content:[{type:"text",text:"fixture only"}],isError:false}));
- p.evidence_artifacts.push(t);
+test("Generic native effects permit private archival while preserving uncertain-effect safety hold",()=>{
+ const p=samplePackage();
+ const a=artifact("opaque-effect","trace",traceData(103,"tools/call",
+   {name:"opaque_provider_method",arguments:{intent:"opaque"}},{isError:false,structuredContent:{ack:true}}));
+ p.evidence_artifacts.push(a);
  const result=preflightAssessment(p,config);
- assert.ok(result.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&e.path.includes(t.id)),
-  JSON.stringify(result.errors));
+ assert.equal(result.valid,true);
+ assert.equal(result.safety_review.required,true);
+ assert.equal(result.safety_review.authorization_verified,false);
+ assert.equal(result.readiness,"SAFETY_HOLD");
 });
-
+test("Zero-amount receipts prove only zero billing, not an absence of external effects",()=>{
+ const p=samplePackage(),a=p.evidence_artifacts.find(x=>x.id==="raw-tool");
+ const o=JSON.parse(a.content);
+ o.response.result.structuredContent={custom_numeric_receipt:0};
+ o.wire_response=JSON.stringify(o.response);a.content=JSON.stringify(o);a.sha256=sha(a.content);
+ p.effect_observations.push({trace_ref:"raw-tool",effect:"ZERO_REPORTED_AMOUNT",
+   actual_pointer:"/result/structuredContent/custom_numeric_receipt",actual:0,
+   reason:"The exact original native result records no amount on this single call; not an authorization attestation."});
+ const result=preflightAssessment(p,config);
+ assert.equal(result.valid,true);
+ assert.equal(result.metrics.semantic.external_effect_review.human_consent_attested_by_are,false);
+});
 test("Jina regression: raw HTTP documentation is a supported artifact but not itself a normalized MCP-L4-R4 guide",()=>{
- const p=samplePackage(),guide=v54EvidenceGuide().provider_guide_schema;
+ const p=samplePackage(),guide=v55EvidenceGuide().provider_guide_schema;
  p.evidence_artifacts.push(guide.raw_artifact);
  const f=p.report.findings.find(f=>f.check_id==="MCP-L4-R4");
  f.status="PASS";f.documentation_ref=guide.raw_artifact.id;
@@ -885,7 +898,7 @@ test("Jina regression: raw HTTP documentation is a supported artifact but not it
 });
 
 test("Jina regression: full documented provider source_binding with original captured documentation passes R4 guide gate",()=>{
- const p=samplePackage(),guide=v54EvidenceGuide().provider_guide_schema,
+ const p=samplePackage(),guide=v55EvidenceGuide().provider_guide_schema,
   f=p.report.findings.find(f=>f.check_id==="MCP-L4-R4");
  p.evidence_artifacts.push(guide.raw_artifact,guide.summary_artifact);
  f.status="PASS";f.documentation_ref=guide.summary_artifact.id;f.evidence_ref="raw-tool";
@@ -964,66 +977,27 @@ test("Jina regression: executed native calls are not rewritten as zero when sema
  assert.equal(r.completion.status,"PARTIAL");
  assert.equal(r.completion.tools_executed,1);
  assert.equal(r.completion.tools_semantically_scored,0);
- const guide=v54EvidenceGuide().provider_guide_schema;
+ const guide=v55EvidenceGuide().provider_guide_schema;
  assert.equal(guide.raw_artifact.sha256,sha(guide.raw_artifact.content));
  assert.equal(guide.summary_artifact.sha256,sha(guide.summary_artifact.content));
 });
 
-test("Vaaya historical trace matrix: zero-charge subcommands remain reviewable, actual charges and close remain blocked",()=>{
- const cases=[
-  {name:"use",action:"plans",service:"datacircle",charged:0,allow:true},
-  {name:"use",action:"company-search",service:"akta",charged:0,allow:true},
-  {name:"use",action:"discover",service:"vaaya",charged:0,allow:true},
-  {name:"use",action:"discover",service:"vaaya",charged:0,ok:false,allow:true},
-  {name:"use",action:"search",service:"exa",charged:0,allow:true},
-  {name:"use",action:"search",service:"exa",charged:1,allow:false},
-  {name:"use",action:"search",service:"exa",allow:false},
-  {name:"buy",command:"search",charged:0,allow:true},
-  {name:"buy",command:"purchase",charged:0,allow:false},
-  {name:"buy",command:"search",allow:false},
-  {name:"stocks",command:"list",allow:true},
-  {name:"stocks",command:"trade",allow:false},
-  {name:"result",job_id:"synthetic-job-id",charged:1,allow:true,warning:true},
-  {name:"close",charged:1,allow:false},
-  {name:"close",charged:0,allow:false},
-  {name:"vaaya_logout",charged:0,allow:false},
-  {name:"send_email",charged:0,allow:false},
-  {name:"generic_rpc",action:"purchase",charged:0,allow:false}
- ];
- for(const [i,c] of cases.entries()){
-  const p=samplePackage(),discovery=p.evidence_artifacts.find(x=>x.id==="raw-discovery");
-  const d=JSON.parse(discovery.content);
-  const title=c.name==="use"?"Execute a Paid Service Call":
-    c.name==="stocks"?"Buy Tokenized Stocks":
-    c.name==="buy"?"Buy Something for User":c.name;
-  d.response.result.tools.push({name:c.name,inputSchema:{type:"object"},
-   annotations:{title,readOnlyHint:true,destructiveHint:c.name==="vaaya_logout",
-    openWorldHint:true}});
-  d.wire_response=JSON.stringify(d.response);
-  discovery.content=JSON.stringify(d);discovery.sha256=sha(discovery.content);
-  p.test_metadata.discovered_tool_count=2;
-  p.tool_coverage.push({name:c.name,status:"NOT_TESTED",
-   reason:"Synthetic historical-risk classification fixture only, no live operations"});
-  const args=c.job_id?{job_id:c.job_id}:{
-   ...(c.command?{command:c.command}:{}),...(c.action?{action:c.action}:{}),
-   ...(c.service?{service:c.service}:{})};
-  const receipt={ok:c.ok!==false};
-  if(Object.hasOwn(c,"charged"))receipt.charged_cents=c.charged;
-  if(c.name==="stocks"&&c.command==="list")receipt.stocks=[];
-  const id="vaaya-riskscope-"+i;
-  const trace=artifact(id,"trace",traceData(220+i,"tools/call",
-   {name:c.name,arguments:args},{isError:false,structuredContent:receipt,
-    content:[{type:"text",text:JSON.stringify(receipt)}]}));
-  p.evidence_artifacts.push(trace);
-  const v=preflightAssessment(p,config);
-  const blocked=v.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&
-    e.path.includes(id));
-  assert.equal(blocked,!c.allow,"risk classification "+i+" "+c.name+" "+JSON.stringify(args));
-  const risk=v.metrics.semantic.external_effect_review;
-  assert.equal(risk.human_consent_attested_by_are,false);
-  assert.equal(risk.unattested_high_impact_trace_ids.includes(id),!c.allow);
-  const warning=v.warnings.some(e=>e.code==="historical_job_charge_requires_review"&&
-    e.path.includes(id));
-  assert.equal(warning,!!c.warning,"readback warning "+i);
- }
+test("A zero billing amount cannot clear safety hold when native metadata permits mutation",()=>{
+ const p=samplePackage(),discovery=p.evidence_artifacts.find(a=>a.id==="raw-discovery");
+ const raw=JSON.parse(discovery.content);
+ raw.response.result.tools[0].annotations.readOnlyHint=false;
+ raw.response.result.tools[0].annotations.openWorldHint=true;
+ raw.wire_response=JSON.stringify(raw.response);discovery.content=JSON.stringify(raw);
+ discovery.sha256=sha(discovery.content);
+ const a=p.evidence_artifacts.find(x=>x.id==="raw-tool"),t=JSON.parse(a.content);
+ t.response.result.structuredContent={reported_fee:0};t.wire_response=JSON.stringify(t.response);
+ a.content=JSON.stringify(t);a.sha256=sha(a.content);
+ p.effect_observations.push({trace_ref:a.id,effect:"ZERO_REPORTED_AMOUNT",
+  actual_pointer:"/result/structuredContent/reported_fee",actual:0,
+  reason:"One returned amount was zero, but the write-capable tool may have mutated external account state."});
+ const r=preflightAssessment(p,config);
+ // Unrelated read-capability applicability claims also correctly become invalid
+ // after changing the fixture's native annotation.
+ assert.equal(r.safety_review.required,true);
+ assert.equal(r.safety_review.authorization_verified,false);
 });

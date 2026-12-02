@@ -131,8 +131,15 @@ export async function ownerAction(path,req,sql,{repoVerify,refill}={}){
  if(path==="/v3/review"&&req.method==="GET")return {status:200,data:{ok:true,...await sql(Q.REVIEWS)}};
  if(path==="/v3/review/decision"&&req.method==="POST"){
   const d=await input(req);
-  if(!uuid.test(d?.id||"")||!["NEEDS_RETEST","VERIFIED","REJECTED"].includes(d.decision)||
+  if(!uuid.test(d?.id||"")||!["NEEDS_RETEST","VERIFIED","REJECTED","REVIEWED_PRIVATE"].includes(d.decision)||
     !valid(d.explanation,2000)||d.explanation.length<5)fail("invalid_review");
+ if(d.decision==="REVIEWED_PRIVATE"){
+   const list=await sql(Q.REVIEWS),run=list?.runs?.find(x=>x.id===d.id);
+   if(!run||run.safety_review?.required!==true||
+      run.safety_review.status!=="SAFETY_HOLD"||
+      !valid(d.explanation,2000)||d.explanation.trim().length<60)
+     fail("private_safety_review_requires_original_incident_and_reason");
+ }
   if(d.decision==="VERIFIED"){
    const data=await sql(Q.REVIEWS),row=data?.runs?.find(x=>x.id===d.id);
    if(!row)fail("review_not_found");
@@ -141,7 +148,7 @@ export async function ownerAction(path,req,sql,{repoVerify,refill}={}){
       tools.length!==meta.discovered_tool_count||(tools.length===0&&!blocks.length))
       fail("assessment_lacks_test_inventory");
    validateCoverage(tools,blocks,meta.discovered_tool_count);
-   if(row.state!=="READY_FOR_REVIEW"||row.decisive_count<1||row.verified_task_count<1||
+   if(row.safety_review?.required!==false||row.state!=="READY_FOR_REVIEW"||row.decisive_count<1||row.verified_task_count<1||
      !Array.isArray(row.findings)||row.findings.length!==32||
      !Array.isArray(row.evidence_artifacts)||row.evidence_artifacts.length===0||
      row.integrity_readiness!=="READY_FOR_REVIEW"||row.test_completion?.status!=="COMPLETE"||row.integrity_metrics?.raw_agent_tasks<1||
@@ -150,6 +157,8 @@ export async function ownerAction(path,req,sql,{repoVerify,refill}={}){
      !Array.isArray(row.agent_tasks)||row.agent_tasks.length===0)
      fail("assessment_evidence_incomplete_for_owner_verification");
   }
+  // REVIEWED_PRIVATE means evidence archived and incident assessed only.
+  // It is NOT contemporaneous authorization, a verified result or a release.
   // Verification records a responsible human decision. No public writes.
   const row=await sql(Q.REVIEW_INSERT,[d.id,d.decision,d.explanation]);
   return {status:row?200:404,data:{ok:!!row,review:row,private:true,published:false}};

@@ -96,7 +96,8 @@ export const REVIEWS=q(
  "r.report->'test_metadata' AS test_metadata,",
  "r.report->'test_blockers' AS blockers, r.report->'evidence_artifacts' AS evidence_artifacts,",
  "r.report->'findings' AS findings,r.report->>'integrity_readiness' AS integrity_readiness,",
- "r.report->'integrity_metrics' AS integrity_metrics,r.report->'test_completion' AS test_completion,r.source_binding,r.agent_tasks,s.task_id,t.plan_snapshot,",
+ "r.report->'integrity_metrics' AS integrity_metrics,r.report->'test_completion' AS test_completion,",
+ "r.report->'safety_review' AS safety_review,r.report->'workflow' AS workflow,r.source_binding,r.agent_tasks,s.task_id,t.plan_snapshot,",
  "(SELECT v.decision FROM are_eval.private_review_verdicts v WHERE v.run_id=r.id ORDER BY v.id DESC LIMIT 1) AS review,",
  "(SELECT p.status FROM are_eval.private_publication_drafts p WHERE p.run_id=r.id) AS publication",
  "FROM are_eval.private_evaluation_runs r",
@@ -117,7 +118,8 @@ export const REVIEW_INSERT=q(
 );
 export const PUBLICATION_DRAFT=q(
  "WITH approved AS (SELECT v.run_id FROM are_eval.private_review_verdicts v",
- "WHERE v.run_id=$1::uuid AND v.decision='VERIFIED'",
+ "JOIN are_eval.private_evaluation_runs r ON r.id=v.run_id",
+ "WHERE v.run_id=$1::uuid AND v.decision='VERIFIED' AND r.report->'safety_review'->>'status'='NORMAL_REVIEW'",
  "AND NOT EXISTS(SELECT 1 FROM are_eval.private_review_verdicts k WHERE k.run_id=v.run_id AND k.id>v.id)),",
  "d AS (INSERT INTO are_eval.private_publication_drafts(run_id,status,summary)",
  "SELECT run_id,'DRAFT',$2 FROM approved ON CONFLICT(run_id) DO UPDATE SET summary=EXCLUDED.summary",
@@ -127,7 +129,8 @@ export const PUBLICATION_DRAFT=q(
 export const PUBLICATION_APPROVE=q(
  "WITH approved AS (SELECT p.run_id FROM are_eval.private_publication_drafts p",
  "JOIN are_eval.private_review_verdicts v ON v.run_id=p.run_id",
- "WHERE p.run_id=$1::uuid AND p.status='DRAFT' AND v.decision='VERIFIED'",
+ "JOIN are_eval.private_evaluation_runs r ON r.id=p.run_id",
+ "WHERE p.run_id=$1::uuid AND p.status='DRAFT' AND v.decision='VERIFIED' AND r.report->'safety_review'->>'status'='NORMAL_REVIEW'",
  "AND NOT EXISTS(SELECT 1 FROM are_eval.private_review_verdicts x WHERE x.run_id=v.run_id AND x.id>v.id)),",
  "u AS (UPDATE are_eval.private_publication_drafts p SET status='APPROVED_FOR_MANUAL_RELEASE',",
  "owner_approved_at=now() FROM approved a WHERE p.run_id=a.run_id RETURNING p.run_id,p.status,p.owner_approved_at)",

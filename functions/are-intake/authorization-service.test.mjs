@@ -25,7 +25,7 @@ const post=(path,data,{cookie,origin,bearer}={})=>new Request("https://example.i
  ...(origin?{Origin:origin}:{}),...(bearer?{Authorization:"Bearer "+bearer}:{})},body:JSON.stringify(data)});
 function authTrace(id,toolName){
  const request={jsonrpc:"2.0",id:11,method:"tools/call",params:{name:toolName,arguments:{}}};
- const response={jsonrpc:"2.0",id:11,error:{code:-32000,message:"missing_bearer_token"}};
+ const response={jsonrpc:"2.0",id:11,error:{code:-32000,data:{http_status:401},message:"Provider authorization challenge"}};
  const content=JSON.stringify({protocol:"mcp.raw-observation.v1",observed_at:"2026-11-21T12:24:00Z",
   endpoint,transport:"http",request,response,wire_request:JSON.stringify(request),wire_response:JSON.stringify(response)});
  return {id,kind:"trace",content,sha256:sha(content),provenance:"Agent-host original protocol observation pending external verification"};
@@ -74,7 +74,7 @@ test("V5.2 does not accept local STDIO auth error as proof of a remote gateway/t
  const p=blockedPacket();
  const toolName="list_supported_models";
  const request={jsonrpc:"2.0",id:13,method:"tools/call",params:{name:toolName,arguments:{}}};
- const response={jsonrpc:"2.0",id:13,error:{code:-32000,message:"missing_api_key"}};
+ const response={jsonrpc:"2.0",id:13,error:{code:-32000,data:{http_status:401},message:"Host-local auth challenge"}};
  const content=JSON.stringify({protocol:"mcp.raw-observation.v1",observed_at:"2026-11-21T12:24:00Z",
    endpoint:"stdio://local-provider",transport:"stdio",request,response,
    wire_request:JSON.stringify(request),wire_response:JSON.stringify(response)});

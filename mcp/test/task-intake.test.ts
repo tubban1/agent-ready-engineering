@@ -19,6 +19,8 @@ test("public MCP exposes eight scoped task tools with truthful write annotations
  assert.equal(map.are_capture_readonly?.annotations?.idempotentHint,false);
  assert.ok(JSON.stringify(map.are_capture_readonly?.inputSchema).includes("method"));
  assert.equal(map.are_checkpoint?.annotations?.readOnlyHint,false);
+ const checkpointSchema=JSON.stringify(map.are_checkpoint?.inputSchema);
+ assert.ok(checkpointSchema.includes('"UNKNOWN"'),"Checkpoint schema must represent executed but unverified native tools");
  assert.equal(map.are_get_criteria?.annotations?.readOnlyHint,true);
  assert.equal(map.are_get_submission?.annotations?.readOnlyHint,true);
  assert.equal(map.are_submit_assessment?.annotations?.readOnlyHint,false);
