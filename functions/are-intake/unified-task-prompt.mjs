@@ -7,6 +7,7 @@ function formalPrompt(task,secret,plan){
  const sourceDescription=official?'官方托管 MCP 来源：'+task.plan_snapshot.official_source_url:
    '源仓库：https://github.com/'+task.repository_key;
  return 'ARE 独立 MCP 全面评测（私人研究，不允许自行公开）\n\n'
+ +(official?'项目：'+task.plan_snapshot.official_display_name+'\n':'')
  +'ARE MCP：https://are.world2.co/mcp\n'
  +sourceDescription+'\n'
  +(official?'身份类型：OFFICIAL_PROVIDER；内部任务编号 '+task.repository_key+' 不代表 GitHub 仓库。\n'
