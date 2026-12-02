@@ -149,34 +149,58 @@ function resultResponse(trace){
 function rawError(r){
  return !!(r?.response?.error||r?.response?.result?.isError===true);
 }
-// A declared tool name is not an authorization boundary: providers may call a
-// charged purchase operation "use", "buy", or any other generic verb.
-// Combine native tool metadata and the actual call args. Metadata is a risk
-// signal, NOT proof of the user's consent. Do not mark a charge authorized just
-// because the host can run it or the provider returned success.
-function requiresTrustedExternalConsent(call,discovery){
+// Tool-level names and write hints describe *possible* capabilities, but a
+// search/list/readback subcommand does not itself place an order or spend funds.
+// Assess one ORIGINAL native call at a time. Unknown or ambiguous effects fail
+// closed, while a previous job's billing receipt is NOT evidence of a new charge
+// during a read-only result lookup. None of this proves human authorization.
+function externalEffectReceipt(call){
+ const result=call?.response?.result;
+ if(record(result?.structuredContent))return result.structuredContent;
+ for(const part of (Array.isArray(result?.content)?result.content:[]).slice(0,4)){
+  if(typeof part?.text!=="string"||part.text.length>12000)continue;
+  const obj=parsed(part.text);
+  if(record(obj))return obj;
+ }
+ return null;
+}
+function assessExternalEffect(call,discovery){
  const name=call?.request?.params?.name;
- if(typeof name!=="string")return false;
- const meta=discovery?.tools?.find(t=>t.name===name);
- const label=[name,meta?.title,meta?.description,meta?.annotations?.title]
-   .filter(v=>typeof v==="string").join(" ");
- const paidOrIdentity=/\b(?:buy|purchase|purchasing|checkout|charge|payment|pay|paid|billing|billable|invoice|transfer|trade|trading|stock|stocks|order|onboard|sign[-_ ]?up|register|subscription|subscribe|invite|send[-_ ]?(?:message|email|mail|sms)|create[-_ ]?(?:account|payment)|verify[-_ ]?(?:email|phone))\b/i;
- const namedSensitive=/^(?:buy|use|stocks|pay|purchase|charge|checkout|register|signup|sign_up|onboard|send_message|send_email|invite|subscribe)(?:$|[_-])/i.test(name);
- const args=call.request.params?.arguments||{};
- const action=typeof args?.action==="string"?args.action:
-   typeof args?.operation==="string"?args.operation:
-   typeof args?.type==="string"?args.type:"";
- const consequentialAction=/(?:buy|purchase|checkout|charge|pay|trade|transfer|order|send|invite|register|subscribe|create_account)/i.test(action);
- const explicitlyReadOnly=meta?.annotations?.readOnlyHint===true;
- // A potentially charging action cannot authorize itself by advertising
- // readOnlyHint=true. MCP annotations describe intent, NOT attested effects.
- const financiallySensitiveName=/^(?:buy|stocks|stock_trade|pay|purchase|charge|checkout|trade|transfer|create_payment)(?:$|[_-])/i.test(name);
- const financialDescriptor=/\b(?:paid|billable|payment|checkout|charge|purchase|trading|trade|buy tokenized|money transfer)\b/i.test(label);
- const identityMutation=/(?:^|[_-])(?:logout|disconnect|revoke|delete_account|reset_credentials)(?:$|[_-])/i.test(name);
- const declaredDestructive=meta?.annotations?.destructiveHint===true;
- return financiallySensitiveName||financialDescriptor||consequentialAction||
-   identityMutation||declaredDestructive||
-   ((namedSensitive||paidOrIdentity.test(label))&&!explicitlyReadOnly);
+ if(typeof name!=="string")return {block:false};
+ const tool=discovery?.tools?.find(t=>t.name===name);
+ const label=[name,tool?.title,tool?.description,tool?.annotations?.title]
+  .filter(s=>typeof s==="string").join(" ");
+ const args=record(call.request?.params?.arguments)?call.request.params.arguments:{};
+ const action=[args.command,args.action,args.operation,args.type]
+  .find(s=>typeof s==="string")?.trim().toLowerCase()||"";
+ const receipt=externalEffectReceipt(call);
+ const charge=typeof receipt?.charged_cents==="number"&&
+  Number.isFinite(receipt.charged_cents)?receipt.charged_cents:null;
+ const dangerousAction=/^(?:buy|purchase|checkout|charge|pay|trade|sell|transfer|order|send|invite|register|subscribe|create_account|withdraw|deposit|revoke|delete|close|logout)$/i.test(action);
+ const destructive=tool?.annotations?.destructiveHint===true;
+ const identityMutation=/(?:^|[_-])(?:logout|disconnect|revoke|delete_account|reset_credentials|sign_up|signup|register|send_email|send_message|invite|create_account|close)(?:$|[_-])/i.test(name);
+ // A successful read of an existing charged job can echo its original
+ // billed amount. Preserve that billing observation as a review WARNING,
+ // not proof the retrieval itself charged the user again.
+ const readback=name==="result"&&Object.keys(args).length===1&&
+  typeof args.job_id==="string"&&!destructive;
+ if(readback)return {block:false,warning:charge>0?
+   "Existing job result reports billed cents; this alone does not establish any new charge by result retrieval. Independently review the provider billing history.":null};
+ // Declared safe *subcommands* with recorded zero charge are not purchases.
+ // Treat a missing cost field for a potentially billable call as unknown and
+ // keep it blocked, except a clearly scoped stocks inventory list.
+ const readQuery=(
+   (name==="buy"&&action==="search"&&charge===0)||
+   (name==="stocks"&&action==="list"&&charge===null)||
+   (name==="use"&&["plans","discover","company-search","search"].includes(action)&&charge===0)
+ )&&!identityMutation&&!destructive;
+ if(readQuery)return {block:false};
+ if(charge>0)return {block:true,reason:"charged_operation"};
+ if(identityMutation||dangerousAction||destructive)return {block:true,reason:"consequential_operation"};
+ const sensitiveName=/^(?:buy|use|stocks|pay|purchase|charge|checkout|trade|transfer|subscribe)(?:$|[_-])/i.test(name);
+ const sensitiveDescription=/\b(?:paid|billable|payment|checkout|charge|purchase|trading|trade|buy tokenized|money transfer)\b/i.test(label);
+ if(sensitiveName||sensitiveDescription)return {block:true,reason:"unresolved_financial_effect"};
+ return {block:false};
 }
 
 function toolErrorDiagnostic(r){
@@ -608,18 +632,26 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
      "Oracle requires a reproducible method, independent source, coverage, a native actual pointer and a machine-confirmed domain comparison. See the field-level oracle_* issue.");
   }
  }
- // A native host trace can establish that a call occurred, but an assessor
- // cannot manufacture a trusted HUMAN authorization from the same channel.
- // Strictly prohibit successful irreversible identity, outreach and payment
- // actions from gaining a formally accepted report until a trusted host/user
- // consent integration exists. Keep safe negative validation calls testable.
+ // Native traces establish observed calls, not trusted HUMAN authorization.
+ // Block actual billed or irreversible actions without host attestation. Accept
+ // narrowly scoped zero-charge read/query subcommands even when their parent
+ // tool supports purchasing; these readings do not attest future paid calls.
+ // A result lookup may echo a historic job charge, so warn but never infer a
+ // new purchase from readback metadata alone.
  const discovery=discoveryTools(refs,endpoint);
+ const highImpactArtifacts=[],billingReadbackArtifacts=[];
  for(const a of refs.values()){
   const call=resultResponse(a);
   if(!call||rawError(call))continue;
-  if(requiresTrustedExternalConsent(call,discovery))
+  const effect=assessExternalEffect(call,discovery);
+  if(effect.block)highImpactArtifacts.push(a.id);
+  if(effect.warning)billingReadbackArtifacts.push(a.id);
+  if(effect.block)
    issue("evidence_artifacts."+a.id,"externally_authorized_side_effect_not_attested",
-    "A successful payment, purchase, trading, registration, outreach or other billable high-impact action was observed. Neither tool metadata nor an Agent assertion is trusted human consent. Do not infer a safe query or permission from a generic tool name (buy/use/stocks). Preserve the evidence and request trusted host/user attestation and human safety review.");
+    "This specific successful action has "+effect.reason+" without trusted host/user authorization evidence. Preserving a historical trace does not attest consent. Do not delete it, claim payment approval, or substitute a successful read-only subcommand for this call.");
+  if(effect.warning)
+   issue("evidence_artifacts."+a.id,"historical_job_charge_requires_review",
+    effect.warning,"warning");
  }
  const raw={endpoint};
  if((metadata.discovered_tool_count||0)>0&&!discovery)
@@ -833,6 +865,9 @@ export function validateV54(data,{expectedEndpoint="",taskId="",captures=[]}={})
    tool:tool.name,input_schema_sha256:digestSchema(tool.inputSchema)
  }));
  const metrics={criteria:verdicts,
+   external_effect_review:{unattested_high_impact_trace_ids:highImpactArtifacts,
+     historical_charge_readback_trace_ids:billingReadbackArtifacts,
+     human_consent_attested_by_are:false},
    observed_provenance:{
     endpoint,first_observed_at:firstObserved,last_observed_at:lastObserved,
     server_reported_version:seenInitialize?.content?.response?.result?.serverInfo?.version||data?.report?.target?.observed_version||null,
@@ -1002,5 +1037,6 @@ export function v54EvidenceGuide(){
    cannot_prove:"Raw field assertions can be recomputed, but ARE cannot automatically determine if a chosen case covers every semantic requirement or verify external expected truth. Agent-authored JSON plus SHA-256 is not an independent network trace. ARE-assisted capture can independently attest no-auth read-only observations. OAuth/STDIO and source build provenance require human adjudication.",
    server_captures:"For server-origin trace artifacts, send {id,kind:\"trace\",capture_id} instead of repeating content; the service resolves immutable content/hash/provenance within the assigned task. Client captures require full content and SHA-256. Trace payloads are measured in UTF-8 bytes: single complete native trace up to 1.5 MB, original wire response up to 512 KiB. Prefer capture_id for large server-origin tool inventories so the submitted Agent JSON stays below 1.8 MB.",
    review:"Valid=true means structurally reproducible. READY_FOR_REVIEW is private, not independent certification or authorization for outreach. An Owner must inspect and approve evidence.",
-   safety:"Never embed bearer/OAuth token, cookie, credentials, personal data, authorization headers or secrets in artifacts; redact before attaching."};
+   safety:"Never embed bearer/OAuth token, cookie, credentials, personal data, authorization headers or secrets in artifacts; redact before attaching.",
+   external_effect_gate:"Per-native-call distinction: a read-only subcommand with explicit charged_cents=0 (e.g. buy.search, use.discover, use.company-search) is not a completed purchase; stocks.list is inventory-only. A result(job_id) readback may echo an earlier job's charged_cents and requires human billing review as a WARNING, not assumed new charge. A use call with charged_cents>0, close/logout, transaction action, or unknown consequential effect remains blocked without trusted host/user attestation. Tool title, isError=false, OAuth challenge recorded and assessor assertions are NOT payment consent. Preserve raw traces. No Agent-authored workaround is permitted."};
 }

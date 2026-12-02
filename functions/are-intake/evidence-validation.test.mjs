@@ -968,3 +968,62 @@ test("Jina regression: executed native calls are not rewritten as zero when sema
  assert.equal(guide.raw_artifact.sha256,sha(guide.raw_artifact.content));
  assert.equal(guide.summary_artifact.sha256,sha(guide.summary_artifact.content));
 });
+
+test("Vaaya historical trace matrix: zero-charge subcommands remain reviewable, actual charges and close remain blocked",()=>{
+ const cases=[
+  {name:"use",action:"plans",service:"datacircle",charged:0,allow:true},
+  {name:"use",action:"company-search",service:"akta",charged:0,allow:true},
+  {name:"use",action:"discover",service:"vaaya",charged:0,allow:true},
+  {name:"use",action:"discover",service:"vaaya",charged:0,ok:false,allow:true},
+  {name:"use",action:"search",service:"exa",charged:0,allow:true},
+  {name:"use",action:"search",service:"exa",charged:1,allow:false},
+  {name:"use",action:"search",service:"exa",allow:false},
+  {name:"buy",command:"search",charged:0,allow:true},
+  {name:"buy",command:"purchase",charged:0,allow:false},
+  {name:"buy",command:"search",allow:false},
+  {name:"stocks",command:"list",allow:true},
+  {name:"stocks",command:"trade",allow:false},
+  {name:"result",job_id:"synthetic-job-id",charged:1,allow:true,warning:true},
+  {name:"close",charged:1,allow:false},
+  {name:"close",charged:0,allow:false},
+  {name:"vaaya_logout",charged:0,allow:false},
+  {name:"send_email",charged:0,allow:false},
+  {name:"generic_rpc",action:"purchase",charged:0,allow:false}
+ ];
+ for(const [i,c] of cases.entries()){
+  const p=samplePackage(),discovery=p.evidence_artifacts.find(x=>x.id==="raw-discovery");
+  const d=JSON.parse(discovery.content);
+  const title=c.name==="use"?"Execute a Paid Service Call":
+    c.name==="stocks"?"Buy Tokenized Stocks":
+    c.name==="buy"?"Buy Something for User":c.name;
+  d.response.result.tools.push({name:c.name,inputSchema:{type:"object"},
+   annotations:{title,readOnlyHint:true,destructiveHint:c.name==="vaaya_logout",
+    openWorldHint:true}});
+  d.wire_response=JSON.stringify(d.response);
+  discovery.content=JSON.stringify(d);discovery.sha256=sha(discovery.content);
+  p.test_metadata.discovered_tool_count=2;
+  p.tool_coverage.push({name:c.name,status:"NOT_TESTED",
+   reason:"Synthetic historical-risk classification fixture only, no live operations"});
+  const args=c.job_id?{job_id:c.job_id}:{
+   ...(c.command?{command:c.command}:{}),...(c.action?{action:c.action}:{}),
+   ...(c.service?{service:c.service}:{})};
+  const receipt={ok:c.ok!==false};
+  if(Object.hasOwn(c,"charged"))receipt.charged_cents=c.charged;
+  if(c.name==="stocks"&&c.command==="list")receipt.stocks=[];
+  const id="vaaya-riskscope-"+i;
+  const trace=artifact(id,"trace",traceData(220+i,"tools/call",
+   {name:c.name,arguments:args},{isError:false,structuredContent:receipt,
+    content:[{type:"text",text:JSON.stringify(receipt)}]}));
+  p.evidence_artifacts.push(trace);
+  const v=preflightAssessment(p,config);
+  const blocked=v.errors.some(e=>e.code==="externally_authorized_side_effect_not_attested"&&
+    e.path.includes(id));
+  assert.equal(blocked,!c.allow,"risk classification "+i+" "+c.name+" "+JSON.stringify(args));
+  const risk=v.metrics.semantic.external_effect_review;
+  assert.equal(risk.human_consent_attested_by_are,false);
+  assert.equal(risk.unattested_high_impact_trace_ids.includes(id),!c.allow);
+  const warning=v.warnings.some(e=>e.code==="historical_job_charge_requires_review"&&
+    e.path.includes(id));
+  assert.equal(warning,!!c.warning,"readback warning "+i);
+ }
+});
