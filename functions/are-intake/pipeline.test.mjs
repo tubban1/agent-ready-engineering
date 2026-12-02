@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
-import vm from "node:vm";
 import {pipelinePage} from "./pipeline-page.mjs";
+import {unifiedTaskPrompt} from "./unified-task-prompt.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
@@ -197,10 +197,8 @@ test("generated Agent prompt is genuinely generic across unrelated MCP projects"
  const html=pipelinePage();
  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
  assert.ok(script,"script must be embedded");
- const start=script.indexOf("function prompt(task,secret,plan){");
- const end=script.indexOf("\nasync function load()",start);
- assert.ok(start>=0&&end>start,"prompt function must exist");
- const generator=vm.runInNewContext(script.slice(start,end)+"\nprompt");
+ assert.match(script,/unifiedTaskPrompt\('FORMAL_ASSESSMENT',task,secret,plan\)/);
+ const generator=(task,secret,plan)=>unifiedTaskPrompt("FORMAL_ASSESSMENT",task,secret,plan);
  const plans={estimated_minutes:135,tool_count:23,auth_mode:"OAUTH"};
  for(const repoName of ["alpha/research-api","beta/robotics-mcp"]){
   const message=generator({repository_key:repoName,id:"11111111-2222-4333-8444-555555555555",
