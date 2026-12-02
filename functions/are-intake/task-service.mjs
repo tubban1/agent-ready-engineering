@@ -47,8 +47,8 @@ created AS (
  contact_route,source_binding,summary,decisive_count,verified_task_count)
  SELECT $2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13::jsonb,
  $14::jsonb,$15::jsonb,$16,$17::integer,$18::integer
- FROM reserved p JOIN are_eval.benchmark_study_candidates c
- ON c.cohort_id=$3 AND c.repository_key=$4
+ FROM reserved p JOIN are_eval.private_evaluation_target_catalog c
+ ON c.cohort_id=$3 AND c.target_key=$4
  ON CONFLICT(submission_sha256) DO NOTHING
  RETURNING id,submission_sha256,repository_key,state,created_at
 ),
@@ -90,6 +90,8 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    title:assignment.title,instructions:assignment.instructions,assignee_id:assignment.assignee_id,
    assessor_organization:assignment.assessor_organization,created_at:assignment.created_at,expires_at:assignment.expires_at,plan:assignment.plan_snapshot,
    endpoint:{url:assignment.plan_snapshot?.runtime_endpoint||assignment.screened_endpoint||"",status:"SCREENED_NOT_INDEPENDENTLY_ATTESTED",screened_at:assignment.screened_at||null},
+   source_kind:assignment.plan_snapshot?.source_kind||"GITHUB_REPOSITORY",
+   official_source_url:assignment.plan_snapshot?.official_source_url||null,
    auth_mode:assignment.plan_snapshot?.auth_mode||assignment.screened_auth_mode||"UNKNOWN"};
  if(path==="/v3/task/read"&&req.method==="POST")return {status:200,data:{ok:true,task,criteria_version:"are.criteria.v5.4",
    assessment_mode:"ARE_INDEPENDENT",track:"product",task_token_echoed:false,
@@ -224,6 +226,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
      taskId:task.id,captures:captureRows,authorization:authState,
      assigneeId:task.assignee_id,organization:task.assessor_organization,
      repositoryKey:task.repository_key,expectedEndpoint:task.endpoint.url,
+     sourceKind:task.plan?.source_kind||"GITHUB_REPOSITORY",
      authMode:payload?.test_metadata?.auth_mode==="OAUTH"?"OAUTH":task.auth_mode,
      baseValidate:validateSubmission
    });
@@ -312,8 +315,21 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   const assessment=validateSubmission(extended,task.assignee_id);
   if(assessment.repository_key!==task.repository_key||assessment.cohort_id!==task.cohort_id||
       assessment.assessor_organization!==task.assessor_organization)error("task_scope_mismatch");
-  const verified=await githubVerify(assessment.repository_key,assessment.source_revision);
-  if(!verified)return {status:422,data:{error:"github_source_revision_unverified"}};
+  const official=task.plan?.source_kind==="OFFICIAL_PROVIDER";
+  if(official){
+    if(task.cohort_id!=="ARE-OFFICIAL-20261202"||
+       task.repository_key!=="official/"+task.plan?.official_slug||
+       !/^https:\/\//.test(task.plan?.official_source_url||"")||
+       assessment.report?.target?.official_source_url!==task.plan.official_source_url||
+       assessment.report?.target?.source_kind!=="OFFICIAL_PROVIDER"||
+       assessment.source_revision!=="HOSTED_SOURCE_NOT_ATTESTED"||
+       assessment.source_binding?.verified!==false||
+       (task.endpoint.url&&assessment.endpoint!==task.endpoint.url))
+      return {status:422,data:{error:"official_provider_identity_or_endpoint_mismatch"}};
+  }else{
+    const verified=await githubVerify(assessment.repository_key,assessment.source_revision);
+    if(!verified)return {status:422,data:{error:"github_source_revision_unverified"}};
+  }
   const taskScopedDigest=sha(task.id+":"+assessment.submission_sha256);
   const submitted=await sql(TASK_SUBMIT_SQL,[digest,taskScopedDigest,assessment.cohort_id,
     assessment.repository_key,assessment.assessor_id,assessment.assessor_organization,

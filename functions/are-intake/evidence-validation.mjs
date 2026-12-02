@@ -43,13 +43,13 @@ export function renderStructuredReport(data,metrics){
  lines.push("","**Evidence integrity:** attached references are checked for consistency; independent provenance and business truth require human inspection.");
  return lines.join("\n");
 }
-export function preflightAssessment(data,{assigneeId,organization,repositoryKey,expectedEndpoint="",authMode="UNKNOWN",taskId="",captures=[],authorization=null,baseValidate=null}={}){
+export function preflightAssessment(data,{assigneeId,organization,repositoryKey,expectedEndpoint="",authMode="UNKNOWN",sourceKind="GITHUB_REPOSITORY",taskId="",captures=[],authorization=null,baseValidate=null}={}){
  const errors=[],warnings=[];const issue=(path,code,message,severity="error")=>(severity==="error"?errors:warnings).push({path,code,message});
  if(!data||typeof data!=="object"||Array.isArray(data))return {valid:false,errors:[{path:"$",code:"invalid_package",message:"Expected a JSON object"}],warnings:[],metrics:null,report_preview:null};
  if(data.repository_key!==repositoryKey)issue("repository_key","wrong_project","Assessment must use the assigned repository");
  if(data.report?.assessor?.id!==assigneeId)issue("report.assessor.id","wrong_assignee","Use task-assigned assessor identity");
  if(data.report?.assessor?.organization!==organization)issue("report.assessor.organization","wrong_organization","Use task-assigned assessor organization");
- if(!text(data.report?.target?.source_revision,40,40))issue("report.target.source_revision","source_sha_missing","Pin actual 40-hex Git commit");
+ if(!(sourceKind==="OFFICIAL_PROVIDER" ? data.report?.target?.source_revision==="HOSTED_SOURCE_NOT_ATTESTED" : /^[0-9a-f]{40}$/.test(data.report?.target?.source_revision||"")))issue("report.target.source_revision","source_identity_invalid",sourceKind==="OFFICIAL_PROVIDER"?"Use explicit HOSTED_SOURCE_NOT_ATTESTED; never hash vendor documentation as deployed code":"Pin an actual 40-hex Git commit");
  if(!text(data.report?.target?.endpoint,8,400))issue("report.target.endpoint","endpoint_missing","Record observed MCP endpoint or STDIO source");
  if(expectedEndpoint&&data.report?.target?.endpoint!==expectedEndpoint)issue("report.target.endpoint","endpoint_changed","Endpoint differs from assigned snapshot; requires separate owner re-screening");
  if(!Array.isArray(data.report?.findings)||data.report.findings.length!==32)issue("report.findings","expected_32_criteria","Expected 32 versioned ARE checks");

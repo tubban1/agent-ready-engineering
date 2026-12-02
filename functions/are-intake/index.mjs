@@ -28,13 +28,18 @@ function validText(s,max=300){return typeof s==="string"&&s.trim().length>0&&s.l
 export function validateSubmission(data, reviewerId) {
  if(!data||typeof data!=="object"||Array.isArray(data))fail("invalid_submission");
  const {cohort_id,repository_key,report,agent_tasks=[],recommendations=[],summary="",contact_route={},source_binding={}}=data;
- if(cohort_id!=="ARE100-VALUE-20261115"||!REPO.test(repository_key||"")||repository_key.length>160)fail("not_catalog_target");
+ const official=cohort_id==="ARE-OFFICIAL-20261202";
+ if(!((cohort_id==="ARE100-VALUE-20261115"&&REPO.test(repository_key||"")&&!repository_key.startsWith("official/"))
+    ||(official&&/^official\/[a-z0-9][a-z0-9-]{2,62}$/.test(repository_key||"")))
+   ||repository_key.length>160)fail("not_catalog_target");
  if(!report||report.schema!=="are.assessment.result.v3"||report.mode!=="ARE_INDEPENDENT"||
     report.track!=="product"||report.criteria_version!=="are.criteria.v5.4"||
     report.certification!==false||report.public_release_authorized!==false||
     report.maturity_level!==null)fail("unsupported_assessment");
  const target=report.target,assessor=report.assessor;
- if(!target||target.id!==repository_key||!HASH_SHA.test(target.source_revision||"")||
+ if(!target||target.id!==repository_key||
+    !(official ? target.source_revision==="HOSTED_SOURCE_NOT_ATTESTED" && target.source_kind==="OFFICIAL_PROVIDER"
+               : HASH_SHA.test(target.source_revision||""))||
     !validText(target.observed_version,150)||["unknown","unverified","not_pinned","replace_with_actually_observed_version"].includes(target.observed_version.toLowerCase())||
     !validText(target.owner_organization,200)||!assessor||
     assessor.id!==reviewerId||!validText(assessor.organization,200)||
@@ -64,11 +69,12 @@ export function validateSubmission(data, reviewerId) {
    if(t.authorized&&["PASS","FAIL"].includes(t.status)&&t.oracle_verified===true)verifiedTasks++;
  }
  if(contact_route===null||typeof contact_route!=="object"||Array.isArray(contact_route)||
-    (contact_route.url && (!/^https:\/\/github\.com\//.test(contact_route.url)||contact_route.url.length>300))||
+    (contact_route.url && (!(official ? /^https:\/\//.test(contact_route.url) : /^https:\/\/github\.com\//.test(contact_route.url))||contact_route.url.length>300))||
     (contact_route.email && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact_route.email)||!validText(contact_route.source_url,300))))fail("invalid_contact_source");
  // Reviewer-declared repository-to-service binding is mandatory for outreach readiness.
  if(!source_binding||typeof source_binding!=="object"||Array.isArray(source_binding)||
-    (source_binding.verified===true&&!validText(source_binding.evidence_ref,300)))fail("invalid_source_binding");
+    (source_binding.verified===true&&!validText(source_binding.evidence_ref,300))||
+    (official&&source_binding.verified!==false))fail("invalid_source_binding");
  // READY means a staff evidence packet exists, not that the claims are independently certified.
  const stage=decisive>0&&verifiedTasks>0&&report.integrity_readiness==="READY_FOR_REVIEW"&&
  !["NOT_EXPOSED","AUTH_BLOCKED"].includes(target.observed_version) ?
