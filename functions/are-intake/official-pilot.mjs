@@ -1,4 +1,5 @@
-import {createHash} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
+import {estimatePlan} from "./pipeline-service.mjs";
 import {unifiedTaskPrompt} from "./unified-task-prompt.mjs";
 
 const valid=(value,max)=>typeof value==="string"&&value.trim().length>0&&value.length<=max;
@@ -33,7 +34,7 @@ export const PILOT_MY_SQL=[
  "WITH s AS (SELECT id FROM are_eval.private_tester_sessions WHERE session_sha256=$1 AND expires_at>now())",
  "SELECT json_build_object('targets',COALESCE(json_agg(row_to_json(t)),'[]'::json))::text FROM (",
  "SELECT p.slug,p.display_name,p.official_source_url,p.repository_key,p.documented_endpoint,",
- "p.transport_hint,p.auth_hint,p.risk_level,p.purpose,p.claim_expires_at,p.report_at,p.claim_id,",
+ "p.transport_hint,p.auth_hint,p.risk_level,p.purpose,p.claim_expires_at,p.report_at,p.claim_id,p.formal_task_id,",
  "CASE WHEN p.report_at IS NOT NULL THEN 'REVIEW_PENDING' WHEN p.claim_expires_at>now() THEN 'CLAIMED'",
  "ELSE 'EXPIRED' END status",
  "FROM are_eval.private_official_pilot_targets p JOIN s ON s.id=p.claimed_session_id",
@@ -48,7 +49,7 @@ export const PILOT_CLAIM_SQL=[
  "FOR UPDATE OF t SKIP LOCKED),",
  "slots AS (SELECT s.id FROM s WHERE",
  "(SELECT count(*) FROM are_eval.private_official_pilot_targets p",
- "WHERE p.claimed_session_id=s.id AND p.report_at IS NULL AND p.claim_expires_at>now()) +",
+ "WHERE p.claimed_session_id=s.id AND p.formal_task_id IS NULL AND p.report_at IS NULL AND p.claim_expires_at>now()) +",
  "(SELECT count(*) FROM are_eval.private_assessment_tasks a",
  "WHERE a.plan_snapshot->>'tester_session_id'=s.id::text",
  "AND a.revoked_at IS NULL AND a.expires_at>now()",
@@ -69,6 +70,47 @@ export const PILOT_SUBMIT_SQL=[
  "FROM s WHERE p.slug=$2 AND p.claimed_session_id=s.id AND p.claim_expires_at>now()",
  "AND p.report_at IS NULL RETURNING p.slug,p.report_at,p.claim_id)",
  "SELECT COALESCE((SELECT row_to_json(saved) FROM saved),'null'::json)::text"
+].join(" ");
+// Atomic official-provider full task issuance: exact server-owned source, one active token,
+// same full assessment table, 3-slot and hourly caps, no arbitrary URL or claimed identity.
+export const PILOT_FORMAL_SQL=[
+ "WITH s AS MATERIALIZED (SELECT id,tester_id,organization FROM are_eval.private_tester_sessions",
+ "WHERE session_sha256=$1 AND expires_at>now() FOR UPDATE),",
+ "p AS MATERIALIZED (SELECT o.slug,o.display_name,o.official_source_url,o.documented_endpoint,",
+ "o.transport_hint,o.auth_hint,o.risk_level,o.purpose FROM are_eval.private_official_pilot_targets o",
+ "JOIN s ON o.claimed_session_id=s.id",
+ "LEFT JOIN are_eval.private_assessment_tasks prev ON prev.id=o.formal_task_id",
+ "WHERE o.slug=$2 AND o.claim_expires_at>now() AND o.report_at IS NULL",
+ "AND (o.formal_task_id IS NULL OR prev.id IS NULL OR prev.revoked_at IS NOT NULL OR prev.expires_at<=now())",
+ "AND EXISTS(SELECT 1 FROM are_eval.private_evaluation_target_catalog c",
+ "WHERE c.cohort_id='ARE-OFFICIAL-20261202' AND c.target_key='official/'||o.slug",
+ "AND c.source_kind='OFFICIAL_PROVIDER' AND c.source_url=o.official_source_url)",
+ "AND o.official_source_url ~ '^https://' FOR UPDATE OF o SKIP LOCKED),",
+ "created AS (INSERT INTO are_eval.private_assessment_tasks",
+ "(cohort_id,repository_key,title,instructions,assignee_id,assessor_organization,token_sha256,expires_at,plan_snapshot)",
+ "SELECT 'ARE-OFFICIAL-20261202','official/'||p.slug,",
+ "'ARE full independent official MCP evaluation',",
+ "'Full 32 criteria; vendor docs not deployed source proof; no unapproved effects',",
+ "s.tester_id,s.organization,$3,now()+interval '48 hours',",
+ "jsonb_build_object('version','are.test-plan.v3','source_kind','OFFICIAL_PROVIDER',",
+ "'official_slug',p.slug,'official_display_name',p.display_name,",
+ "'official_source_url',p.official_source_url,'repository_key',null,",
+ "'tester_session_id',s.id::text,'self_draw',true,",
+ "'declared_tool_count',0,'runtime_endpoint',COALESCE(p.documented_endpoint,''),",
+ "'auth_mode',p.auth_hint,'risk_level',p.risk_level,'source_binding_verified',false,",
+ "'estimated_minutes',240,'test_limit_minutes',240,'oauth_allowed',true)",
+ "FROM p CROSS JOIN s WHERE",
+ "(SELECT count(*) FROM are_eval.private_assessment_tasks a",
+ "WHERE a.plan_snapshot->>'tester_session_id'=s.id::text",
+ "AND a.revoked_at IS NULL AND a.expires_at>now()",
+ "AND NOT EXISTS(SELECT 1 FROM are_eval.private_task_submissions sub WHERE sub.task_id=a.id))<3",
+ "AND (SELECT count(*) FROM are_eval.private_assessment_tasks a",
+ "WHERE a.plan_snapshot->>'self_draw'='true' AND a.created_at>now()-interval '1 hour')<12",
+ "RETURNING id,cohort_id,repository_key,title,instructions,assignee_id,assessor_organization,expires_at,created_at,plan_snapshot),",
+ "linked AS (UPDATE are_eval.private_official_pilot_targets o",
+ "SET formal_task_id=c.id,updated_at=now() FROM created c",
+ "WHERE o.slug=c.plan_snapshot->>'official_slug' RETURNING c.id),",
+ "SELECT COALESCE((SELECT row_to_json(c) FROM created c JOIN linked l ON l.id=c.id),'null'::json)::text"
 ].join(" ");
 const statusSet=new Set(["CONNECTED","AUTH_REQUIRED","SETUP_BLOCKED","UNKNOWN"]);
 const transportSet=new Set(["HTTP","STDIO","UNKNOWN"]);
@@ -118,6 +160,18 @@ export async function officialPilotAction(path,req,sql){
   return {status:200,data:{ok:true,track:"OFFICIAL_MCP_DISCOVERY",
    target:claimed,not_full_assessment:true,
    instructions:unifiedTaskPrompt("OFFICIAL_PREFLIGHT",claimed)}};
+ }
+ if(path==="/v3/tester/pilot/formal"&&req.method==="POST"){
+  if(Object.keys(data).sort().join(",")!=="slug")fail("invalid_official_formal_claim");
+  const token="aret_"+randomBytes(32).toString("base64url");
+  const task=await sql(PILOT_FORMAL_SQL,[session,slug,sha(token)]);
+  if(!task)return {status:409,data:{error:"official_formal_task_unavailable_or_parallel_limit",
+   hint:"Need an active first-party claim, registered source identity and an unused task slot. No duplicate active formal task."}};
+  const plan=estimatePlan(0,task.plan_snapshot?.auth_mode||"UNKNOWN",task.plan_snapshot?.risk_level||"LOW");
+  return {status:200,data:{ok:true,track:"ARE_INDEPENDENT",task,
+   task_token:token,visible_once:true,private:true,
+   plan:{...plan,estimated_minutes:240,tool_count:0,tool_inventory_status:"NOT_DISCOVERED"},
+   instructions:unifiedTaskPrompt("FORMAL_ASSESSMENT",task,token,{...plan,estimated_minutes:240,tool_count:"未发现"})}};
  }
  if(path==="/v3/tester/pilot/submit"&&req.method==="POST"){
   if(Object.keys(data).sort().join(",")!=="report,slug")fail("invalid_pilot_submit");
