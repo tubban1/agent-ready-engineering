@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {unifiedTaskPrompt} from "./unified-task-prompt.mjs";
 
 const valid=(value,max)=>typeof value==="string"&&value.trim().length>0&&value.length<=max;
 const fail=(code)=>{const error=new Error(code);error.code=code;throw error};
@@ -116,7 +117,7 @@ export async function officialPilotAction(path,req,sql){
    hint:"Only one current preflight per target; max 3 active tasks across ARE. After 48h the lease may expire."}};
   return {status:200,data:{ok:true,track:"OFFICIAL_MCP_DISCOVERY",
    target:claimed,not_full_assessment:true,
-   instructions:"Inspect ONLY the published official source for this target. Record host transport, actual native initialize/tools/list where safely authorized, truthful auth/access blockers, exact non-secret evidence links and observed tool names. No signups, email sends, payments, private data, credential disclosure, or destructive operations without explicit human consent. This preflight does NOT award a 32-criterion ARE PASS. Submit brief preflight observations on the Tasks page for owner review."}};
+   instructions:unifiedTaskPrompt("OFFICIAL_PREFLIGHT",claimed)}};
  }
  if(path==="/v3/tester/pilot/submit"&&req.method==="POST"){
   if(Object.keys(data).sort().join(",")!=="report,slug")fail("invalid_pilot_submit");
