@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {Script} from "node:vm";
-import {officialPilotAction,PILOT_LIST_SQL,PILOT_MY_SQL,PILOT_CLAIM_SQL,PILOT_SUBMIT_SQL} from "./official-pilot.mjs";
+import {officialPilotAction,PILOT_LIST_SQL,PILOT_MY_SQL,PILOT_CLAIM_SQL,PILOT_FORMAL_SQL,PILOT_SUBMIT_SQL} from "./official-pilot.mjs";
 import {withOfficialPilotPage} from "./official-pilot-page.mjs";
 import {unifiedTaskPrompt} from "./unified-task-prompt.mjs";
 import {pipelinePage} from "./pipeline-page.mjs";
@@ -106,4 +106,48 @@ test("Production board actually renders claimable pilot lane",async()=>{
  const html=await (await handler(req("/v3/board",undefined,{}))).text();
  assert.match(html,/官方 MCP 预检任务/);
  assert.match(html,/\/v3\/tester\/pilot\/claim/);
+});
+test("official service formal claim uses the original 32-check task contract, not a five-step pseudo report",async()=>{
+ const task={
+  id:"11111111-2222-4333-8444-555555555555",
+  cohort_id:"ARE-OFFICIAL-20261202",repository_key:"official/amap-maps",
+  assignee_id:"tester_abcdefgh12345678",
+  plan_snapshot:{version:"are.test-plan.v3",source_kind:"OFFICIAL_PROVIDER",
+   official_slug:"amap-maps",official_source_url:target.official_source_url,
+   official_display_name:target.display_name,
+   runtime_endpoint:"https://mcp.amap.com/mcp",auth_mode:"API_KEY",risk_level:"LOW",declared_tool_count:0}
+ };
+ const response=await officialPilotAction("/v3/tester/pilot/formal",req("/v3/tester/pilot/formal",{slug:"amap-maps"}),
+  async(sql,args)=>{
+   assert.equal(sql,PILOT_FORMAL_SQL);
+   assert.equal(args[1],"amap-maps");
+   assert.match(args[2],/^[0-9a-f]{64}$/);
+   return task;
+  });
+ assert.equal(response.status,200);
+ assert.equal(response.data.task.cohort_id,"ARE-OFFICIAL-20261202");
+ assert.match(response.data.task_token,/^aret_[A-Za-z0-9_-]{43}$/);
+ const prompt=response.data.instructions;
+ assert.match(prompt,/ARE 独立 MCP 全面评测/);
+ assert.match(prompt,/高德地图 MCP/);
+ assert.match(prompt,/https:\/\/lbs\.amap\.com/);
+ assert.match(prompt,/are_get_evidence_contract/);
+ assert.match(prompt,/are_get_criteria/);
+ assert.match(prompt,/are_submit_assessment/);
+ assert.match(prompt,/source_revision:HOSTED_SOURCE_NOT_ATTESTED/);
+ assert.doesNotMatch(prompt,/https:\/\/github\.com\/official\/amap-maps/);
+ assert.match(PILOT_FORMAL_SQL,/private_evaluation_target_catalog/);
+ assert.match(PILOT_FORMAL_SQL,/FOR UPDATE OF o SKIP LOCKED/);
+ assert.match(PILOT_FORMAL_SQL,/count\(\*\).*private_assessment_tasks/);
+});
+test("official formal endpoint requires the user's own browser session, same origin and exact claim shape",async()=>{
+ const noSession=await officialPilotAction("/v3/tester/pilot/formal",
+  req("/v3/tester/pilot/formal",{slug:"amap-maps"},{}),async()=>{throw Error("db accessed")});
+ assert.equal(noSession.status,401);
+ const badOrigin=await officialPilotAction("/v3/tester/pilot/formal",
+  req("/v3/tester/pilot/formal",{slug:"amap-maps"},{cookie:cookie.cookie,origin:"https://evil.example"}),async()=>{throw Error("db accessed")});
+ assert.equal(badOrigin.status,403);
+ await assert.rejects(officialPilotAction("/v3/tester/pilot/formal",
+  req("/v3/tester/pilot/formal",{slug:"amap-maps",owner:true}),
+  async()=>{throw Error("db accessed")}),/invalid_official_formal_claim/);
 });
