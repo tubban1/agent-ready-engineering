@@ -38,7 +38,7 @@ test("both tracks use one evidence and authorization baseline, with stage-specif
  assert.match(pilot,/REVIEW_PENDING/);
  assert.match(pilot,/正式32项 Task Token：当前阶段不颁发/);
  assert.doesNotMatch(pilot,/aret_[A-Za-z0-9_-]{43}/);
- assert.match(formal,/阶段 2–4\/4/);
+ assert.match(formal,/正式 ARE 独立评测/);
  assert.match(formal,/are_get_task/);
  assert.match(formal,/are_get_evidence_contract/);
  assert.match(formal,/are_get_criteria/);
