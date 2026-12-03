@@ -26,3 +26,19 @@ export function getProductCriterion(id:string){
   if(!c)throw new KnowledgeError("unknown_product_criterion","Use one of the current MCP-prefixed product IDs from are_list_checks. Retired mixed IDs are not accepted.");
   return {...META,criteria_version:CRITERIA_VERSION,evidence_protocol:EVIDENCE_PROTOCOL,criterion:c};
 }
+
+
+export const TARGET_SCOPE=JSON.parse(readRepoFile("data/are-target-scope.v1.json"));
+export const NATIVE_PROFILE=JSON.parse(readRepoFile("data/are-native-criteria-pilot.v1.json"));
+export const ADOPTER_CRITERIA=(raw.criteria as Criterion[]).filter(c=>c.side==="adopter").map(c=>({...c,...protocols[c.id]}));
+export type Profile="MCP_V55"|"NATIVE_PILOT"|"ADOPTER";
+export function profileCatalog(profile:Profile="MCP_V55",offset=0){
+ if(profile==="MCP_V55")return productCriteria(offset);
+ const rows=profile==="NATIVE_PILOT"?NATIVE_PROFILE.criteria:ADOPTER_CRITERIA;
+ if(!Number.isInteger(offset)||offset<0||offset>rows.length)throw new KnowledgeError("invalid_cursor","Use the returned next cursor.");
+ const criteria=rows.slice(offset,offset+8);
+ return {...META,profile,status:profile==="NATIVE_PILOT"?"EXPERIMENTAL_NOT_CERTIFIABLE":"OFFLINE_PILOT",criteria_version:profile==="NATIVE_PILOT"?NATIVE_PROFILE.version:raw.version,total:rows.length,offset,criteria,next:offset+criteria.length<rows.length?offset+criteria.length:null};
+}
+export function scopeCatalog(){
+ return {...META,...TARGET_SCOPE,profiles:{MCP_V55:{count:32,version:CRITERIA_VERSION},NATIVE_PILOT:{count:32,version:NATIVE_PROFILE.version},ADOPTER:{count:23,status:"OFFLINE_PILOT"}}};
+}

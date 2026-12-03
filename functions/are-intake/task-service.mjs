@@ -1,4 +1,5 @@
 import {randomBytes,createHash} from "node:crypto";
+import {nativeCriteria,nativeContract,NATIVE_PROTOCOL} from "./native-assessment.mjs";
 import {preflightAssessment,renderStructuredReport} from "./evidence-validation.mjs";
 import {EVIDENCE_PROTOCOL,v55EvidenceGuide,mcpEvaluationLifecycle,cleanupEligibility} from "./evaluation-contract-v55.mjs";
 import {CAPTURE_READ_SQL,captureReadOnly,validCaptureId} from "./capture-v5.mjs";
@@ -95,37 +96,41 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    auth_mode:assignment.plan_snapshot?.auth_mode||assignment.screened_auth_mode||"UNKNOWN"};
  const manual=task.source_kind==="MANUAL_TARGET"?task.plan:null;
  const mode=manual?.evaluator_mode||"ARE_INDEPENDENT";
+ const native=manual?.profile==="NATIVE_PILOT";
+ const assignedCriteria=native?nativeCriteria:criteria;
+ const criteriaVersion=native?manual.criteria_version:"are.criteria.v5.4";
+ const evidenceProtocol=native?NATIVE_PROTOCOL:EVIDENCE_PROTOCOL;
  if(manual){task.target_type=manual.target_type;task.transport=manual.transport;task.observation_surface=manual.observation_surface;task.endpoint.status=manual.runtime_endpoint?"ASSESSOR_DECLARED":"NOT_REQUIRED";}
- if(path==="/v3/task/read"&&req.method==="POST")return {status:200,data:{ok:true,task,criteria_version:"are.criteria.v5.4",
+ if(path==="/v3/task/read"&&req.method==="POST")return {status:200,data:{ok:true,task,criteria_version:criteriaVersion,
    assessment_mode:mode,track:"product",task_token_echoed:false,
    workflow:["are_get_task","are_get_criteria","are_request_authorization_if_needed","are_record_provider_handoff_START_FINISH_if_needed","are_checkpoint","are_validate_assessment","are_submit_assessment"],
    constraints:["Only authorized non-destructive operations","Record UNKNOWN/NOT_TESTED rather than fabricate results",
       "No public release of a third-party independent report without owner approval"],
-   evidence_schema:"are.assessment.result.v3",evidence_protocol:EVIDENCE_PROTOCOL,
-   evaluation_lifecycle:mcpEvaluationLifecycle(),
+   evidence_schema:"are.assessment.result.v3",evidence_protocol:evidenceProtocol,
+   evaluation_lifecycle:native?{phases:["READ_TASK","INSPECT_SCOPE","COLLECT_NATIVE_EVIDENCE","VALIDATE","SUBMIT"],note:"No MCP setup or fake MCP frames. Host authorization is separate from evaluation registration."}:mcpEvaluationLifecycle(),
    evidence_contract_tool:"are_get_evidence_contract",capture_tool:manual?null:"are_capture_readonly",private:true,
    authorization_request_tool:"are_request_authorization",
    authorization_status_tool:"are_get_authorization_status",
-   test_plan:(await import("./pipeline-service.mjs")).estimatePlan(Number(task.plan?.declared_tool_count||0),task.plan?.auth_mode||"UNKNOWN",task.plan?.risk_level||"LOW"),
-   required_additional_fields:["tool_coverage","test_blockers","test_metadata","evidence_artifacts","source_binding","agent_tasks"],
-   submission_guidance:"Follow evaluation_lifecycle in order: DISCOVER, task-owned SETUP/CONNECT if needed, provider AUTH, native SMOKE_TEST, evidence-backed EVALUATE, VALIDATE, SUBMIT, confirm Neon receipt, then scoped CLEANUP only if COMPLETE. Record baseline/setup_manifest before changing host MCP config, install only isolated trusted dependencies, never modify preexisting MCP connections.  use are_capture_readonly for anonymous public tools/list and approved safe read-only tools even when screening auth_mode is UNKNOWN/OAUTH/API_KEY; never send provider credentials. A provider 401/403 or API_KEY_REQUIRED triggers an official provider login/account/API-key page or OAuth consent in host browser; if unavailable show verified official link. Record are_record_provider_handoff START/FINISH with actual host/user outcome before submitting PARTIAL, not merely BLOCKED_AUTH. Legacy GRANTED is only auth challenge recorded, never provider consent. For large capture receipts use capture_id without pasting the original trace. Each PASS or N/A must match official applies_when + pass_if, and traces must preserve raw MCP request/response. Do not invent the source binding. Validate, then submit privately; only human reviewer may approve contact or publication.",
+   test_plan:manual?{risk_level:"UNKNOWN",estimated_minutes:null,phases:native?["INSPECT_SCOPE","COLLECT_NATIVE_EVIDENCE","VALIDATE","SUBMIT"]:["DISCOVERY","AUTH","TOOLS","REPRODUCE","REPORT"],stop_rules:["No unapproved external effects or credential exposure","Do not infer readiness outside the authorized task scope"]}:(await import("./pipeline-service.mjs")).estimatePlan(Number(task.plan?.declared_tool_count||0),task.plan?.auth_mode||"UNKNOWN",task.plan?.risk_level||"LOW"),
+   required_additional_fields:[...(native?["operation_coverage"]:[]),"tool_coverage","test_blockers","test_metadata","evidence_artifacts","source_binding","agent_tasks"],
+   submission_guidance:native?"Use native operation inventory, raw native traces and independent source snapshots. Scope each finding to the assigned version, task and dimensions. No MCP traces, tool count or invented endpoint. Native pilot remains private and provisional.":"Follow evaluation_lifecycle in order: DISCOVER, task-owned SETUP/CONNECT if needed, provider AUTH, native SMOKE_TEST, evidence-backed EVALUATE, VALIDATE, SUBMIT, confirm Neon receipt, then scoped CLEANUP only if COMPLETE. Record baseline/setup_manifest before changing host MCP config, install only isolated trusted dependencies, never modify preexisting MCP connections.  use are_capture_readonly for anonymous public tools/list and approved safe read-only tools even when screening auth_mode is UNKNOWN/OAUTH/API_KEY; never send provider credentials. A provider 401/403 or API_KEY_REQUIRED triggers an official provider login/account/API-key page or OAuth consent in host browser; if unavailable show verified official link. Record are_record_provider_handoff START/FINISH with actual host/user outcome before submitting PARTIAL, not merely BLOCKED_AUTH. Legacy GRANTED is only auth challenge recorded, never provider consent. For large capture receipts use capture_id without pasting the original trace. Each PASS or N/A must match official applies_when + pass_if, and traces must preserve raw MCP request/response. Do not invent the source binding. Validate, then submit privately; only human reviewer may approve contact or publication.",
    evidence_package_template:{
-     evidence_protocol:EVIDENCE_PROTOCOL,cohort_id:task.cohort_id,repository_key:task.repository_key,summary:"",
+     evidence_protocol:evidenceProtocol,cohort_id:task.cohort_id,repository_key:task.repository_key,summary:"",
      recommendations:[],agent_tasks:[],evidence_artifacts:[],effect_observations:[],
-     tool_coverage:[],test_blockers:[],
+     tool_coverage:[],test_blockers:[],...(native?{operation_coverage:[]}:{}),
      test_metadata:{discovered_tool_count:0,minutes_used:0,auth_mode:task.auth_mode,
        duration:{kind:"UNMEASURED",source:"UNKNOWN",active_minutes:null},applicability_facts:{}},
      source_binding:{verified:false,evidence_ref:"",reason:"Not yet verified by independent source-to-deployment observations"},
      contact_route:manual?{}:{url:"https://github.com/"+task.repository_key},
      report:{schema:"are.assessment.result.v3",mode,track:"product",
-       criteria_version:"are.criteria.v5.4",maturity_level:null,certification:false,
+       criteria_version:criteriaVersion,maturity_level:null,certification:false,
        public_release_authorized:false,
        target:{id:task.repository_key,source_revision:manual?.source_revision||"REPLACE_WITH_ACTUAL_40_HEX_GIT_SHA",
           observed_version:manual?.observed_version||"REPLACE_WITH_ACTUALLY_OBSERVED_VERSION",
           owner_organization:manual?.owner_organization||"REPLACE_WITH_SOURCE_PROJECT_ORG",endpoint:task.endpoint.url,
-          ...(manual?{source_kind:"MANUAL_TARGET",target_type:manual.target_type,transport:manual.transport,observation_surface:manual.observation_surface}:{})},
+          ...(manual?{source_kind:"MANUAL_TARGET",target_type:manual.target_type,transport:manual.transport,observation_surface:manual.observation_surface,task_scope:manual.task_scope,dimensions:manual.dimensions}:{})},
        assessor:{id:task.assignee_id,organization:task.assessor_organization},
-       findings:criteria.map(c=>({check_id:c.id,status:"NOT_TESTED",reason:"Not yet assessed; replace after testing",
+       findings:assignedCriteria.map(c=>({check_id:c.id,status:"NOT_TESTED",reason:"Not yet assessed; replace after testing",
          evaluator_mode:mode,
          evidence_class:"ASSESSOR_DECLARED_PROVENANCE_NOT_EXTERNALLY_ATTESTED"}))}
     }
@@ -191,8 +196,8 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   error("invalid_provider_handoff_phase");
  }
  if(path==="/v3/task/contract"&&req.method==="POST")
-   return {status:200,data:{ok:true,contract:v55EvidenceGuide(),
-     criteria_machine_contract:criteria.map(c=>({id:c.id,applies_when:c.applies_when,
+   return {status:200,data:{ok:true,contract:native?nativeContract():v55EvidenceGuide(),
+     criteria_machine_contract:native?assignedCriteria:assignedCriteria.map(c=>({id:c.id,applies_when:c.applies_when,
        pass_if:c.pass_if,minimum_samples:c.minimum_samples,obligation:c.obligation})),
      private:true,public_release_authorized:false}};
  if(path==="/v3/task/capture"&&req.method==="POST"){
@@ -203,11 +208,11 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
  }
  if(path==="/v3/task/criteria"&&req.method==="POST"){
   const input=await jsonBody(req);const offset=input?.offset??0;
-  if(!Number.isInteger(offset)||offset<0||offset>criteria.length||Object.keys(input||{}).some(k=>k!=="offset"))
+  if(!Number.isInteger(offset)||offset<0||offset>assignedCriteria.length||Object.keys(input||{}).some(k=>k!=="offset"))
     error("invalid_criteria_cursor");
-  const page=criteria.slice(offset,offset+8);
-  return {status:200,data:{ok:true,criteria_version:"are.criteria.v5.4",total:criteria.length,offset,
-     criteria:page,next:offset+page.length<criteria.length?offset+page.length:null}};
+  const page=assignedCriteria.slice(offset,offset+8);
+  return {status:200,data:{ok:true,criteria_version:criteriaVersion,total:assignedCriteria.length,offset,
+     criteria:page,next:offset+page.length<assignedCriteria.length?offset+page.length:null}};
  }
  const runPreflight=async(payload)=>{
    const ids=[...new Set((Array.isArray(payload?.evidence_artifacts)?payload.evidence_artifacts:[])
@@ -224,7 +229,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
        return {...a,content:a.content??receipt.content,sha256:a.sha256??receipt.sha256,
          provenance:a.provenance??"ARE server-origin immutable observation"};
      }):payload?.evidence_artifacts};
-   const requiresAuth=authRequired(hydrated,task.auth_mode);
+   const requiresAuth=!native&&authRequired(hydrated,task.auth_mode);
    const authState=requiresAuth?await sql(AUTH_STATUS_SQL,[digest,task.id]):null;
    const handoff=requiresAuth?await sql(HANDOFF_STATUS_SQL,[digest,task.id]):null;
    const result=preflightAssessment(hydrated,{
@@ -316,7 +321,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
     evidence_artifacts:hydrated.evidence_artifacts,
     effect_observations:hydrated.effect_observations,
     test_metadata:{...hydrated.test_metadata,server_observed_minutes:elapsed},tool_coverage:hydrated.tool_coverage,
-    test_blockers:hydrated.test_blockers}};
+    test_blockers:hydrated.test_blockers,...(native?{operation_coverage:hydrated.operation_coverage}: {})}};
   const assessment=validateSubmission(extended,task.assignee_id);
   if(assessment.repository_key!==task.repository_key||assessment.cohort_id!==task.cohort_id||
       assessment.assessor_organization!==task.assessor_organization)error("task_scope_mismatch");
@@ -353,7 +358,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
     content_sha256:taskScopedDigest,task_token_closed:true,final_submission:true,
     cleanup_eligibility:manual?{eligible:false,reason:"manual_assessment_host_cleanup_not_managed_by_ARE"}:cleanupEligibility({submission_id:submitted.id,task_token_closed:true,
       test_completion:preflight.completion}),
-    receipt_hint:"Read the submission in the ARE tester page. The task token has automatically expired.",
+    receipt_hint:manual?"Preserve this returned submission receipt and canonical report. The one-time task token has expired.":"Read the submission in the ARE tester page. The task token has automatically expired.",
     private:true,public_release_authorized:false}};
  }
  return {status:404,data:{error:"unknown_task_operation"}};

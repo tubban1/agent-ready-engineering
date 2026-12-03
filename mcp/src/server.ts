@@ -12,9 +12,10 @@ import {
   listDocuments,
   search,
 } from "./knowledge.js";
-import { listProductCriteria, getProductCriterion, PRODUCT_IDS } from "./product-criteria.js";
+import { listProductCriteria, getProductCriterion, PRODUCT_IDS, scopeCatalog, TARGET_SCOPE } from "./product-criteria.js";
 import type { Workspace } from "./workspace.js";
 import { PROMPTS, buildPrompt, type PromptName } from "./prompts.js";
+import { validateDeliverable } from "./checks.js";
 import { reviewRiskProfile } from "./risk-profile.js";
 import {registerTaskTools} from "./task-intake.js";
 
@@ -22,8 +23,8 @@ export const SERVER_NAME = "are";
 export const SERVER_VERSION = "0.16.0";
 
 const BASE_INSTRUCTIONS = [
-  "ARE — Agent-Ready Engineering. Canonical service: https://are.world2.co/mcp. Current product evaluation uses 32 version-pinned criteria, evidence protocol V5.5; not certification.",
-  "Read are_list_checks and are_get_check for the current product catalog; are_get_criteria returns eight detailed criteria per page. No retired mixed maturity checks or historical score conversion.",
+  "ARE — Agent-Ready Engineering. Canonical service: https://are.world2.co/mcp. The current MCP product profile uses 32 version-pinned criteria, evidence protocol V5.5. Other product objects have a separate experimental native profile; adopter governance has a 23-rule offline pilot. None is certification.",
+  "Read are_get_assessment_scope first; are_list_checks and are_get_check are the MCP catalog; are_get_criteria retrieves profile-specific protocols. No retired mixed maturity checks or historical score conversion.",
   "Public network discovery is not assessment. A public endpoint is a selection policy for automated batch work, not a general eligibility requirement. Local stdio, ordinary software and infrastructure must be evaluated through their authorized execution surface; never invent MCP traces or force a public endpoint.",
   "For a project assessment use are_assessment_guide, then the scoped task workflow if available. Distinguish PROJECT_SELF from ARE_INDEPENDENT; neither is automatically reviewer verified.",
   "Use are_get_task and are_get_evidence_contract, capture original evidence, then are_validate_assessment before a single are_submit_assessment. Only task-scoped tokens; never share credentials, infer consent, publish reports or execute unapproved effects.",
@@ -130,31 +131,46 @@ export function createServer(options: { workspace?: Workspace } = {}): McpServer
     inputSchema:z.object({id:z.string(),lang,cursor}),annotations:READ_ONLY
   },async({id,lang,cursor})=>run(()=>getTemplate(id,lang,cursor)));
 
+  server.registerTool("are_get_assessment_scope",{title:"Read ARE assessment objects and profiles",description:"Read the seven supported object types, software/interface/data dimensions, pilot profile boundaries, evaluator modes and separate public batch eligibility. No task token required.",inputSchema:z.object({}),annotations:READ_ONLY},async()=>ok(scopeCatalog()));
+
   server.registerTool("are_assessment_guide",{
     title:"Plan an evidence-first assessment of any authorized product",
     description:"For local or remote MCP, ordinary software or IT infrastructure. No endpoint is required for assessment planning. Returns scope and evidence guidance; does not execute target operations, register a score or claim certification.",
     inputSchema:z.object({
-      target_type:z.enum(["MCP_SERVER","SOFTWARE","IT_INFRASTRUCTURE"]),
+      target_type:z.enum(["MCP_SERVER","SOFTWARE","INTERFACE","DATA","IT_INFRASTRUCTURE","INTEGRATED_SYSTEM","BUSINESS_WORKFLOW"]),
       evaluator_mode:z.enum(["PROJECT_SELF","ARE_INDEPENDENT"]),
-      transport:z.enum(["HTTP","SSE","STDIO","LOCAL","API","SOURCE_ONLY","OTHER"]),
+      transport:z.enum(["HTTP","SSE","STDIO","LOCAL","API","CLI","GUI","SDK","SQL","FILE","SOURCE_ONLY","OTHER"]),
       service:z.string().min(1).max(100),
       lang
     }),annotations:READ_ONLY
-  },async({target_type,evaluator_mode,transport,service,lang})=>ok({
+  },async({target_type,evaluator_mode,transport,service,lang})=>{
+    const target=TARGET_SCOPE.targets.find((t:{id:string})=>t.id===target_type);
+    if(!target?.transports.includes(transport))return fail(new KnowledgeError("invalid_target_transport","Select an allowed native execution surface from are_get_assessment_scope."));
+    const native=target_type!=="MCP_SERVER"||transport==="SOURCE_ONLY";
+    return ok({
     ...META,service,target_type,evaluator_mode,transport,language:lang,
-    assessment_allowed:true,endpoint_required:false,criteria_count:32,
-    criteria_version:"are.criteria.v5.4",evidence_protocol:"are.evidence.v5.5",
+    assessment_allowed:true,endpoint_required:target_type==="MCP_SERVER"&&["HTTP","SSE"].includes(transport),criteria_count:32,
+    profile:native?"NATIVE_PILOT":"MCP_V55",criteria_version:native?"are.native.criteria.pilot.v1":"are.criteria.v5.4",evidence_protocol:native?"are.native.evidence.pilot.v1":"are.evidence.v5.5",
+    dimensions:TARGET_SCOPE.dimensions,required_primary_dimension:target.primary_dimension,
     certification:false,publication_authorized:false,
     instructions:[
-      "Pin actual version and authorized execution surface, then obtain the current 32 product criteria using are_list_checks and are_get_criteria.",
+      "Pin actual version, representative task, evaluated dimensions and authorized execution surface. Read the assigned profile via are_get_criteria.",
       "For MCP inspect native catalog and authorized calls; for non-MCP inspect native operation inventory, contracts and actual runtime or source. Do not fabricate JSON-RPC or endpoints.",
       "Keep raw evidence, independent oracles, applicability facts and source attribution; unknown or blocked is not FAIL.",
       "Use only authorized isolated writes; never treat Agent-supplied confirmation as independent human authorization.",
-      "Formal submission requires an available task scoped to this target and evaluator mode; local guidance itself is not a submission or independent verification."
+      "Use are_begin_assessment for a private manual task, then are_get_task and are_get_evidence_contract. Local guidance is not a submission or independent verification."
     ],
-    evidence_limit:"Do not claim runtime behavior for source-only review. Non-MCP equivalent evidence requires a supported native evidence contract."
-  }));
+    evidence_limit:native?"Native pilot is experimental; original native observations and independent source snapshots only. No complete certification or automatic independent review.":"MCP V5.5; scope to actual observed ingress, no universal product readiness claim."
+  });});
 
+  if(ws)server.registerTool("are_validate_deliverable",{
+    title:"Validate a planning or governance deliverable",
+    description:"Read-only checks for ARE planning and authorization documents in the authorized workspace. Retired T07 maturity scoring is rejected; use the assigned current assessment profile.",
+    inputSchema:z.object({path:z.string().min(1).max(350)}),annotations:READ_ONLY
+  },async({path})=>run(()=>{
+    if(/(?:^|\/)ARE-T07(?:-|\.)/.test(path))throw new KnowledgeError("retired_maturity_template","Use current profile and evidence contract.");
+    return validateDeliverable(ws,path);
+  }));
   if(ws)server.registerTool("are_review_operation_risk",{
     title:"Review version-pinned operation risk profile",
     description:"Inspect authorized workspace operation inventory; advisory only, no maturity scoring or authorization.",
@@ -173,12 +189,11 @@ export function createServer(options: { workspace?: Workspace } = {}): McpServer
       section: z.string().optional().describe("Value card section 1–9, or all (default)"),
       lang: langArg,
     },
-    are_assess_scenario: {
+    are_plan_adopter_assessment: {
       scenario_path: z.string().describe("Scenario folder, e.g. scenarios/supplier-order-change"),
-      target_level: z.string().optional().describe("Target level L1–L4 (default L3)"),
       lang: langArg,
     },
-    are_portfolio_report: {
+    are_review_portfolio: {
       round: z.string().describe("Assessment round, e.g. 2026-Q4"),
       lang: langArg,
     },
@@ -205,7 +220,7 @@ export function createServer(options: { workspace?: Workspace } = {}): McpServer
       lang: langArg,
     },
   };
-  for (const p of PROMPTS.filter(p=>!["are_assess_scenario","are_portfolio_report"].includes(p.name))) {
+  for (const p of PROMPTS) {
     server.registerPrompt(
       p.name,
       { title: p.title, description: p.description, argsSchema: z.object(promptArgs[p.name]) },

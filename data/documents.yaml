@@ -41,7 +41,7 @@ documents:
     path: "adoption/ARE-A02-agent-ready-maturity-model.md"
     path_zh: "adoption/ARE-A02-agent-ready-maturity-model.zh.md"
     title: {en: "Agent-Ready Engineering Maturity Model", zh: "Agent-Ready Engineering 成熟度分级"}
-    summary: {en: "Maturity model: L0–L4, assessed per scenario", zh: "成熟度分级：L0–L4，按场景评估"}
+    summary: {en: "Historical maturity research model (not current assessment profile)", zh: "成熟度分级：L0–L4，按场景评估"}
     reading_order: 5
   - id: ARE-A03
     path: "adoption/ARE-A03-project-reference.md"
@@ -95,7 +95,7 @@ documents:
     path: "adoption/templates/ARE-T07-maturity-assessment.md"
     path_zh: "adoption/templates/ARE-T07-maturity-assessment.zh.md"
     title: {en: "Maturity Assessment", zh: "成熟度评估表（Maturity Assessment）"}
-    summary: {en: "Maturity Assessment", zh: "成熟度评估表"}
+    summary: {en: "Historical maturity template (retired for new assessments)", zh: "成熟度评估表"}
     reading_order: 6
   - id: ARE-T08
     path: "adoption/templates/ARE-T08-scenario-screening.md"

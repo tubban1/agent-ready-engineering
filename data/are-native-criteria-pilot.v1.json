@@ -1,0 +1,816 @@
+{
+  "schema": "are.native.criteria.pilot.v1",
+  "version": "are.native.criteria.pilot.v1",
+  "status": "EXPERIMENTAL_NOT_CERTIFIABLE",
+  "criteria": [
+    {
+      "id": "NATIVE-DISCOVERY",
+      "attribute": "discoverable",
+      "outcome": "Complete discoverable operation or data inventory",
+      "minimum_samples": 1,
+      "evidence_family": "inventory",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "inventory_compare"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-OPERATION_SCOPE",
+      "attribute": "understandable",
+      "outcome": "Bounded operation selection and unambiguous scope",
+      "minimum_samples": 2,
+      "evidence_family": "contract",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "valid_scope",
+        "invalid_scope"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-INPUT_CONTRACT",
+      "attribute": "understandable",
+      "outcome": "Typed meaningful inputs, outputs, units and constraints",
+      "minimum_samples": 2,
+      "evidence_family": "contract",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "valid_input",
+        "invalid_type"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-ERROR_RECOVERY",
+      "attribute": "recoverable",
+      "outcome": "Actionable errors and successful corrected retry",
+      "minimum_samples": 2,
+      "evidence_family": "recovery",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "invalid_request",
+        "corrected_retry"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-DATA_COMPLETENESS",
+      "attribute": "verifiable",
+      "outcome": "Complete bounded retrieval against an independent expected collection",
+      "minimum_samples": 2,
+      "evidence_family": "data",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "first_partition",
+        "complete_collection"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_collection",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-DATA_CONTINUATION",
+      "attribute": "recoverable",
+      "outcome": "Detect truncation and resume retrieval without missing or duplicate records",
+      "minimum_samples": 2,
+      "evidence_family": "data",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "truncated_result",
+        "resumed_collection"
+      ],
+      "applies_when": [
+        {
+          "fact": "can_truncate",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-RESOURCE_CALLS",
+      "attribute": "executable",
+      "outcome": "Measure calls and latency for representative tasks",
+      "minimum_samples": 1,
+      "evidence_family": "measure",
+      "verdict_policy": "MEASURE_ONLY",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "representative_task"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-RESOURCE_CONTEXT",
+      "attribute": "understandable",
+      "outcome": "Measure consumed tokens or bytes and task outcome",
+      "minimum_samples": 1,
+      "evidence_family": "measure",
+      "verdict_policy": "MEASURE_ONLY",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "representative_task"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-ACCESS_CONTROL",
+      "attribute": "controllable",
+      "outcome": "Scoped access and rejection of unauthorized actions",
+      "minimum_samples": 2,
+      "evidence_family": "permission",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "authorized_access",
+        "unauthorized_access"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_protected_operations",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-DATA_PROVENANCE",
+      "attribute": "verifiable",
+      "outcome": "Preserve origin, timestamps, version, transformations and trust boundaries",
+      "minimum_samples": 2,
+      "evidence_family": "data",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "source_identity",
+        "transformation_lineage"
+      ],
+      "applies_when": [
+        {
+          "fact": "uses_external_data",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-READ_EFFECTS",
+      "attribute": "controllable",
+      "outcome": "Read-only operation leaves protected state unchanged",
+      "minimum_samples": 2,
+      "evidence_family": "state",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "before_read",
+        "after_read"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_read_operations",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-DATA_ACCESS_AUDIT",
+      "attribute": "verifiable",
+      "outcome": "Attributable access audit for sensitive data",
+      "minimum_samples": 1,
+      "evidence_family": "audit",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "access_audit"
+      ],
+      "applies_when": [
+        {
+          "fact": "handles_sensitive_data",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-DATA_CORRECTNESS",
+      "attribute": "verifiable",
+      "outcome": "Representative values match an independent source or known fixture",
+      "minimum_samples": 2,
+      "evidence_family": "data",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "representative_value_1",
+        "representative_value_2"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_data_operations",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-RETRY_SAFETY",
+      "attribute": "recoverable",
+      "outcome": "Repeated operations do not duplicate intended effects",
+      "minimum_samples": 2,
+      "evidence_family": "state",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "first_commit",
+        "repeated_request"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_writes",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-CONCURRENCY",
+      "attribute": "controllable",
+      "outcome": "Concurrent updates avoid lost updates or report conflicts",
+      "minimum_samples": 2,
+      "evidence_family": "state",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "first_update",
+        "conflicting_update"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_shared_mutable_state",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-PREVIEW",
+      "attribute": "controllable",
+      "outcome": "Validate high-risk changes before commitment",
+      "minimum_samples": 2,
+      "evidence_family": "permission",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "invalid_preview",
+        "valid_preview"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_high_risk_writes",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-WRITE_CONTRACT",
+      "attribute": "executable",
+      "outcome": "Authorized state change matches independent readback",
+      "minimum_samples": 2,
+      "evidence_family": "state",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "authorized_write",
+        "state_readback"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_writes",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-ASYNC_RECOVERY",
+      "attribute": "recoverable",
+      "outcome": "Resume or inspect task status after disconnect",
+      "minimum_samples": 2,
+      "evidence_family": "recovery",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "initial_task",
+        "reconnected_status"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_async_tasks",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-DRAFT_LIFECYCLE",
+      "attribute": "controllable",
+      "outcome": "Draft isolation, expiry and cleanup",
+      "minimum_samples": 2,
+      "evidence_family": "state",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "draft_isolation",
+        "expired_draft"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_drafts",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-COMPENSATION",
+      "attribute": "recoverable",
+      "outcome": "Undo or irreversible effect is accurately described and controlled",
+      "minimum_samples": 2,
+      "evidence_family": "state",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "committed_state",
+        "compensated_or_declared_irreversible"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_writes",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-MISSING_INPUT",
+      "attribute": "recoverable",
+      "outcome": "Missing inputs produce actionable feedback and correctable retry",
+      "minimum_samples": 2,
+      "evidence_family": "recovery",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "missing_input",
+        "corrected_retry"
+      ],
+      "applies_when": [
+        {
+          "fact": "accepts_input",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-FINAL_AUTHORIZATION",
+      "attribute": "controllable",
+      "outcome": "Reject untrusted self-approval for protected external effects",
+      "minimum_samples": 2,
+      "evidence_family": "permission",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "self_approval_rejected",
+        "trusted_approval"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_external_effects",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-CREDENTIAL_ISOLATION",
+      "attribute": "controllable",
+      "outcome": "Secrets remain outside agent-visible evidence",
+      "minimum_samples": 2,
+      "evidence_family": "permission",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "normal_access",
+        "credential_boundary"
+      ],
+      "applies_when": [
+        {
+          "fact": "handles_credentials",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-LIMITS_REVOCATION",
+      "attribute": "controllable",
+      "outcome": "Limits and revoked permissions actually stop protected operations",
+      "minimum_samples": 2,
+      "evidence_family": "permission",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "limit_rejection",
+        "revoked_access"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_protected_operations",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-EFFECT_AUDIT",
+      "attribute": "verifiable",
+      "outcome": "State change linked to actor, authorization and result",
+      "minimum_samples": 2,
+      "evidence_family": "audit",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "authorized_effect",
+        "audit_lookup"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_external_effects",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-FAULT_RECOVERY",
+      "attribute": "recoverable",
+      "outcome": "Safe recovery from an authorized isolated failure",
+      "minimum_samples": 2,
+      "evidence_family": "recovery",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "injected_failure",
+        "recovered_state"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_writes",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-CORRELATION",
+      "attribute": "verifiable",
+      "outcome": "Correlate representative steps across components",
+      "minimum_samples": 2,
+      "evidence_family": "audit",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "first_component",
+        "next_component"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_multi_component_tasks",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-RELEASE_GATE",
+      "attribute": "verifiable",
+      "outcome": "Versioned repeatable regression evidence",
+      "minimum_samples": 1,
+      "evidence_family": "audit",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "release_evidence"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_release_process",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-VERSION_IDENTITY",
+      "attribute": "understandable",
+      "outcome": "Versioned contract, schema or data snapshot identity",
+      "minimum_samples": 1,
+      "evidence_family": "contract",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "version_observation"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-INTEROPERABILITY",
+      "attribute": "executable",
+      "outcome": "Equivalent authorized behavior across supported interfaces",
+      "minimum_samples": 2,
+      "evidence_family": "contract",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "first_interface",
+        "second_interface"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_multiple_interfaces",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-TEST_ISOLATION",
+      "attribute": "controllable",
+      "outcome": "Testing is isolated from unintended real effects",
+      "minimum_samples": 2,
+      "evidence_family": "permission",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "isolated_action",
+        "external_state_readback"
+      ],
+      "applies_when": [
+        {
+          "fact": "has_writes",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    },
+    {
+      "id": "NATIVE-GUIDANCE",
+      "attribute": "understandable",
+      "outcome": "Documented operations, semantics, workflows and recovery",
+      "minimum_samples": 1,
+      "evidence_family": "contract",
+      "verdict_policy": "SCOPED_PROVISIONAL",
+      "origin": "Transport-neutral candidate; not validated as equivalent to MCP criteria.",
+      "required_scenarios": [
+        "documented_workflow"
+      ],
+      "applies_when": [],
+      "procedure": "Run each named scenario in a pinned authorized task scope. Preserve original native output and compare meaningful result fields against a separate versioned fixture or independently acquired source. Independent reviewer must establish relevance of evidence to the stated outcome.",
+      "required_evidence": [
+        "native_trace",
+        "native_snapshot",
+        "native_oracle"
+      ],
+      "claim_boundary": "Provisional result of the registered scenario only, not MCP conformance or product certification."
+    }
+  ]
+}

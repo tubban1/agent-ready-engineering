@@ -27,7 +27,7 @@ Every document has an English canonical file `<name>.md` and a Chinese reading a
 | ARE-R02 | `references/ARE-R02-agent-ready-industry-landscape.md` | Industry sources on Agent-Ready, source reliability and practices adopted |
 | ARE-R03 | `references/ARE-R03-glossary.md` | English–Chinese glossary (English terms are canonical); the only bilingual file |
 | ARE-A01 | `adoption/ARE-A01-agent-ready-implementation-checklist.md` | Implementation checklist: P0 Value Gate → P8 value review, with acceptance criteria |
-| ARE-A02 | `adoption/ARE-A02-agent-ready-maturity-model.md` | Maturity model: L0–L4, assessed per scenario |
+| ARE-A02 | `adoption/ARE-A02-agent-ready-maturity-model.md` | Historical maturity research model (not current assessment profile) |
 | ARE-A03 | `adoption/ARE-A03-project-reference.md` | Referencing this repository from new or existing projects with minimal intrusion |
 | ARE-T00 | `adoption/templates/README.md` | Template overview and how the deliverables connect |
 | ARE-T01 | `adoption/templates/ARE-T01-value-card.md` | Value Card (P0) |
@@ -36,16 +36,20 @@ Every document has an English canonical file `<name>.md` and a Chinese reading a
 | ARE-T04 | `adoption/templates/ARE-T04-authorization-matrix.md` | Authorization Matrix (P4) |
 | ARE-T05 | `adoption/templates/ARE-T05-eval-report.md` | Eval Report (P5 / P7) |
 | ARE-T06 | `adoption/templates/ARE-T06-value-review.md` | Value Review (P8) |
-| ARE-T07 | `adoption/templates/ARE-T07-maturity-assessment.md` | Maturity Assessment |
+| ARE-T07 | `adoption/templates/ARE-T07-maturity-assessment.md` | Historical maturity template (retired for new assessments) |
 | ARE-T08 | `adoption/templates/ARE-T08-scenario-screening.md` | Scenario Screening (P0, many candidates) |
 | ARE-T09 | `adoption/templates/ARE-T09-portfolio-report.md` | Portfolio Report and Roadmap (each assessment round) |
 | ARE-T10 | `adoption/templates/ARE-T10-operation-risk-profile.md` | Operation risk inventory, scoped N/A applicability and source evidence |
 | ARE-M01 | `media/ARE-M01-claude-video-brief-20261111.md` | Video brief (superseded, record only, Chinese only; not on the reading path) |
 
 Implementation: the MCP server is in `mcp/`; design, status and setup are in `mcp/DESIGN.md` (no ARE ID; it is an implementation component, not a framework document).
-For coding Agents auditing their own local **stdio** MCP, use the read-only `are_local_mcp_audit_guide({service,lang})` to obtain a value-first five-stage assessment plan. The new local-only `are_validate_local_mcp_audit` or standalone `mcp/dist/src/audit-gate-cli.js` checks audit evidence integrity and common false positives without uploads; this gate is not a certification. The coding Agent—not the remote ARE server—inspects the authorized workspace and executes safe local tests. There is no `run_id`, official 0–100 Benchmark score, registration or source upload. [Chinese self-audit guide](mcp/LOCAL_STDIO_SELF_AUDIT.zh.md).
+For local stdio MCP and other authorized targets, call `are_get_assessment_scope`, `are_assessment_guide`, and `are_begin_assessment`. The calling Agent collects original native evidence. No public endpoint is required for local or source-only targets. Read the assigned profile before evaluating.
 
-Public ARE knowledge endpoint (World2-managed canonical): `https://are.world2.co/mcp` (Streamable HTTP, no sign-in). Knowledge tools remain read-only. The separate opt-in `are_score_mcp({endpoint})` accepts **only a live, public HTTPS MCP Endpoint**, obtains its real `tools/list`, and saves a preliminary ARE Benchmark v2 score. There is **no GitHub-only, stdio, uploaded-manifest or offline-score registration**, nor a v1 API compatibility layer. A GitHub URL may still be provided later as source evidence. This is not L0–L4 certification and executes no third-party business tools. Workspace document checks via the separate local ARE stdio server do not register a Benchmark target and remain on the user's machine. See `functions/are-score/README.md`.
+Canonical ARE service: `https://are.world2.co/mcp`. Public catalog and profiles are token-free; private product assessments use a scoped one-time task token. Verified public HTTPS discovery is a separate policy for internal automatic MCP batch work, not a condition of general evaluation.
+
+### Current scope and evaluation profiles
+
+ARE assesses software-side agent readiness: software, interfaces and data, including IT infrastructure, integrated systems and execution workflows. MCP is a technical carrier. See [scope and native pilot](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md). The 32-rule MCP profile is current for MCP; the native profile is experimental and not empirically equivalent. The 23 adopter rules are a separate offline pilot. Agent capability is a distinct experimental variable. Historical case reports are immutable.
 
 ### Public evaluations, self-assessment and maintainer feedback
 

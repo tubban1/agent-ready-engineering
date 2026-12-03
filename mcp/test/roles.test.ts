@@ -1,3 +1,6 @@
+import { assessScenario, aggregatePortfolio, evidenceRequestForScenario, validateDeliverable } from "../src/checks.js";
+import { nextSteps } from "../src/nextsteps.js";
+const historicalWorkspaces=new WeakMap<Client,Workspace>();
 // Role tests: implementation (capability matrix, operation contract, next steps, single
 // repository), governance (authorization matrix) and decision-maker prompts.
 import { test, before, after } from "node:test";
@@ -16,11 +19,21 @@ const SUPPLIER = "scenarios/supplier-order-change";
 async function connect(root: string) {
   const client = new Client({ name: "are-test", version: "0.0.0" });
   const [c, s] = InMemoryTransport.createLinkedPair();
-  await createServer({ workspace: new Workspace(root) }).connect(s);
+  const ws=new Workspace(root);
+  await createServer({ workspace: ws }).connect(s);
+  historicalWorkspaces.set(client,ws);
   await client.connect(c);
   return client;
 }
 async function call(c: Client, name: string, args: Record<string, unknown>) {
+  const ws=historicalWorkspaces.get(c);
+  // Historical research fixtures only. These functions are not registered MCP tools.
+  if(ws&&(["are_assess_scenario","are_aggregate_portfolio","are_evidence_request","are_next_steps"].includes(name)||(name==="are_validate_deliverable"&&String(args.path).includes("ARE-T07")))){
+    try{
+      const data=name==="are_assess_scenario"?assessScenario(ws,String(args.scenario_path)):name==="are_aggregate_portfolio"?aggregatePortfolio(ws):name==="are_evidence_request"?evidenceRequestForScenario(ws,String(args.scenario_path),String(args.target_level)):name==="are_next_steps"?nextSteps(ws,String(args.scenario_path)):validateDeliverable(ws,String(args.path));
+      return {isError:false,data,text:JSON.stringify(data)};
+    }catch(e){return {isError:true,data:{error:{code:(e as {code?:string}).code}},text:String(e)};}
+  }
   const res = await c.callTool({ name, arguments: args });
   return { isError: Boolean(res.isError), data: JSON.parse((res.content as { text: string }[])[0]!.text) };
 }

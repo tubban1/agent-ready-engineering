@@ -1,5 +1,6 @@
 // ARE assessment preflight: deterministic, read-only and free of database writes.
 // Evidence here is assessor supplied, NOT externally attested by ARE.
+import {validateNativeAssessment} from "./native-assessment.mjs";
 import {createHash} from "node:crypto";
 import {validateV55,EVIDENCE_PROTOCOL,MAX_TRACE_CONTENT_BYTES} from "./evaluation-contract-v55.mjs";
 import {validateAuth} from "./authorization-service.mjs";
@@ -44,18 +45,19 @@ export function renderStructuredReport(data,metrics){
  return lines.join("\n");
 }
 export function preflightAssessment(data,{assigneeId,organization,repositoryKey,expectedEndpoint="",authMode="UNKNOWN",sourceKind="GITHUB_REPOSITORY",taskId="",captures=[],authorization=null,baseValidate=null,manualPlan=null}={}){
+ if(manualPlan?.profile==="NATIVE_PILOT")return validateNativeAssessment(data,manualPlan,{assigneeId,organization,repositoryKey,baseValidate});
  const errors=[],warnings=[];const issue=(path,code,message,severity="error")=>(severity==="error"?errors:warnings).push({path,code,message});
  if(!data||typeof data!=="object"||Array.isArray(data))return {valid:false,errors:[{path:"$",code:"invalid_package",message:"Expected a JSON object"}],warnings:[],metrics:null,report_preview:null};
  if(data.repository_key!==repositoryKey)issue("repository_key","wrong_project","Assessment must use the assigned repository");
  if(data.report?.assessor?.id!==assigneeId)issue("report.assessor.id","wrong_assignee","Use task-assigned assessor identity");
  if(data.report?.assessor?.organization!==organization)issue("report.assessor.organization","wrong_organization","Use task-assigned assessor organization");
  const manual=manualPlan?.source_kind==="MANUAL_TARGET"?manualPlan:null;
- const native=!!manual&&(manual.target_type!=="MCP_SERVER"||manual.transport==="SOURCE_ONLY");
  const target=data.report?.target||{};
  if(manual){
-   for(const key of ["source_revision","observed_version","owner_organization","target_type","transport","observation_surface"])
+   if(manual.profile!=="MCP_V55"||data.report?.criteria_version!=="are.criteria.v5.4")issue("report.criteria_version","manual_profile_mismatch","Use assigned MCP profile");
+   for(const key of ["source_revision","observed_version","owner_organization","target_type","transport","observation_surface","task_scope"])
      if(target[key]!==manual[key])issue("report.target."+key,"manual_target_scope_mismatch","Must match the assigned target snapshot");
-   if(target.source_kind!=="MANUAL_TARGET"||data.report?.mode!==manual.evaluator_mode||target.endpoint!==(manual.runtime_endpoint||""))
+   if(canonical(target.dimensions)!==canonical(manual.dimensions)||target.source_kind!=="MANUAL_TARGET"||data.report?.mode!==manual.evaluator_mode||target.endpoint!==(manual.runtime_endpoint||""))
      issue("report.target","manual_target_scope_mismatch","Target, evaluator mode and transport are immutable for this task");
  }else{
  if(target.observation_surface!==undefined)issue("report.target.observation_surface","unassigned_observation_surface","Only a manual assignment may define its observation surface");
@@ -105,14 +107,14 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
   if(t?.status?.startsWith("BLOCKED")){need(t.trace_ref,"trace",path+".trace_ref");if(!text(t.reason,8,500))issue(path+".reason","block_reason_missing","Explain blocking cause")}
   if(t?.status==="NOT_TESTED"&&!text(t.reason,8,500))issue(path+".reason","not_tested_reason_missing","Explain why tool was not attempted");
  }
- if(!Array.isArray(data.agent_tasks)||(!native&&data.agent_tasks.length===0))issue("agent_tasks","agent_task_missing","Add at least one reproducible authorized Agent goal with an independent result check or explicit blocker");
+ if(!Array.isArray(data.agent_tasks)||data.agent_tasks.length===0)issue("agent_tasks","agent_task_missing","Add at least one reproducible authorized Agent goal with an independent result check or explicit blocker");
  let verifiedTasks=0;
  for(let i=0;i<(data.agent_tasks||[]).length;i++){
   const t=data.agent_tasks[i],path="agent_tasks["+i+"]";
   if(!text(t?.goal,8,240))issue(path+".goal","goal_missing","Provide real end-to-end Agent goal");
   need(t?.trace_ref,"agent_task",path+".trace_ref");
   if(t?.status==="PASS"){need(t.oracle_ref,"oracle",path+".oracle_ref");if(t.oracle_verified!==true)issue(path+".oracle_verified","oracle_not_verified","Do not mark task successful without independent verification")}
-  if(t?.authorized===true&&["PASS","FAIL"].includes(t?.status)&&t.oracle_verified===true)verifiedTasks++;
+  if(data.report?.mode==="ARE_INDEPENDENT"&&t?.authorized===true&&["PASS","FAIL"].includes(t?.status)&&t.oracle_verified===true)verifiedTasks++;
  }
  if(data.source_binding?.verified!==true){
    if(!text(data.source_binding?.reason,8,500))
@@ -157,7 +159,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  }
  const blockedAtAuth=(authMode==="OAUTH"&&(data.test_blockers||[]).some(b=>b?.cause==="OAUTH")&&
    (data.agent_tasks||[]).some(t=>t?.status==="BLOCKED_AUTH"));
- if(findings.every(f=>["NOT_TESTED","UNKNOWN","NOT_ASSESSED"].includes(f?.status))&&!blockedAtAuth&&!native)
+ if(findings.every(f=>["NOT_TESTED","UNKNOWN","NOT_ASSESSED"].includes(f?.status))&&!blockedAtAuth)
    issue("report.findings","no_criterion_assessed","Cannot finalize a default unevaluated template without an evidenced authorization blocker");
  const metrics={criteria:tally(findings),tools:tally(inventory),discovered_tools:count??0,
    blocked:inventory.filter(x=>x?.status?.startsWith("BLOCKED")).length,agent_tasks:(data.agent_tasks||[]).length,verified_agent_tasks:verifiedTasks,
@@ -171,22 +173,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  if(Number.isFinite(data.test_metadata?.server_observed_minutes)&&
    data.test_metadata.minutes_used>data.test_metadata.server_observed_minutes+10)
    issue("test_metadata.minutes_used","elapsed_time_discrepancy","Reported elapsed time exceeds server observed task duration; investigate before approval","warning");
- // Native/software evidence must never be disguised as MCP wire frames.
- // Until native verdict rules are implemented, archive only explicitly incomplete evidence.
- if(native){
-   if(data.evidence_protocol!==EVIDENCE_PROTOCOL)issue("evidence_protocol","evidence_protocol_invalid","Use current evidence contract");
-   if(findings.some(f=>!["UNKNOWN","NOT_TESTED","NOT_ASSESSED"].includes(f.status))||
-      inventory.length||data.agent_tasks?.length||data.effect_observations?.length)
-     issue("report.findings","native_decisive_verdict_not_supported","Native/source-only assessment must remain unscored until native evidence rules are available");
-   if(!traces.some(a=>["documentation","source_binding"].includes(a.kind)))
-     issue("evidence_artifacts","native_source_evidence_required","Attach real source or product documentation");
-   if(traces.some(a=>["trace","oracle","agent_task"].includes(a.kind)))
-     issue("evidence_artifacts","native_mcp_trace_not_supported","Do not fabricate MCP wire observations for software or source-only assessments");
- }
- const verified=native?{errors:[],warnings:[{code:"native_verdict_rules_pending",message:"Private source/documentation review only; runtime verdicts not evaluated."}],
-   readiness:"NEEDS_EVIDENCE",metrics:{observed_provenance:{endpoint:manual.runtime_endpoint||null},observed_tool_names:[],
-    transport_successful_tools:0,semantic_oracle_tools:0,external_effect_review:{status:"NOT_TESTED",required:false,review:[]}}}:
-   validateV55(data,{expectedEndpoint:manual?.observation_surface||expectedEndpoint,taskId,captures});
+ const verified=validateV55(data,{expectedEndpoint:manual?.observation_surface||expectedEndpoint,taskId,captures});
  errors.push(...verified.errors);warnings.push(...verified.warnings);
  metrics.semantic=verified.metrics;
  report_preview+="\n\n**Deployment provenance:** Endpoint "+verified.metrics.observed_provenance.endpoint+
@@ -207,7 +194,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  const unevaluated=(data.report?.findings||[]).filter(f=>!["PASS","FAIL","NOT_APPLICABLE"].includes(f.status)&&
    !(f.status==="NOT_TESTED"&&f.check_id&&
      CRITERIA_BY_ID.get(f.check_id)?.evidence_basis?.verdict_policy==="MEASURE_ONLY"));
- const completionReasons=native?["NATIVE_RUNTIME_NOT_VALIDATED"]:[];
+ const completionReasons=[];
  if(blockers.length)completionReasons.push("TOOLS_INCOMPLETE");
  if(unevaluated.length)completionReasons.push("CRITERIA_INCOMPLETE");
  if(auth.required&&auth.state!=="CHALLENGE_RECORDED")completionReasons.push("AUTH_NOT_GRANTED");

@@ -8,23 +8,21 @@ For a machine-readable PRIVATE pilot independent assessor record (ARE_INDEPENDEN
 ## Copy this prompt
 
 <!-- ARE_PROMPT_AUTOGEN_START: run node scripts/sync-are-evaluation-prompts.mjs -->
-> Independently inspect public MCP <PUBLIC_MCP_URL> within <PUBLIC_READONLY_SCOPE>. Optional public source: <GITHUB_REPO>. I have no owner authorization to access private accounts or perform writes.
+> Assess the authorized target: <TARGET>, version: <OBSERVED_VERSION>, task: <REPRESENTATIVE_TASK>, independent oracle: <REFERENCE>. Evaluator mode: ARE_INDEPENDENT. No public endpoint required for local/source-only targets.
 >
-> Standard: ARE-A02@0.5. Preserve all 39 original check IDs and retrieve their canonical definitions on demand via are_list_checks, are_get_check and are_get_template (T07 and T10); do not paste all 39 descriptions into the Agent context.
-> Access boundary: the public ARE MCP at https://are.world2.co/mcp provides knowledge and templates; it does NOT offer local are_assess_scenario, are_validate_deliverable or are_review_operation_risk. Machine-checked provisional assessments require the local ARE MCP started with --workspace and a complete version-pinned T07/T10 in that authorized workspace. If unavailable, manually report evidence states, never imply a machine-verified grade.
-> Evidence: pin the target source SHA, observed deployment version, tool inventory and assessment date. Distinguish discovery, inspection, safe authorized tools/call, actual model-driven Agent tasks and independently verified business outcomes. Missing proof is UNKNOWN or NOT_VERIFIED, never an inferred PASS.
-> N/A: use T10 operation-risk inventory and N/A{scope=operation_id; reason=concrete applicability explanation; evidence=relative/path.md; reviewer=human reviewer; reviewed_at=YYYY-MM-DD}. Required fields: scope, reason, evidence, reviewer, reviewed_at. Confirm tool coverage, source revision, reviewer and evidence. A bare reason, missing file, or unchecked readOnlyHint is not evidence.
-> In T07, the Result column accepts only ✅ / ❌ / ➖. Record NOT_VERIFIED as ❌ and explain missing evidence in the final column; this blocks the check but is not a confirmed product defect. ➖ requires the full N/A{scope=...; reason=...; evidence=...; reviewer=...; reviewed_at=YYYY-MM-DD} format. ✅ requires evidence type inspected or documented and a valid evidence reference.
-> Maturity: map each of 39 checks to PASS / FAIL / NOT_APPLICABLE / NOT_VERIFIED, with evidence and scope. Any machine-computed L0–L4 is PROVISIONAL and not certification; with unsupported version, incomplete risk profile or global evidence blocker, return MATURITY_NOT_ESTABLISHED rather than a grade. Historical v0.4 or unpinned L4 is not current validation; do not inherit its checks or authorization.
+> Connect to ARE at https://are.world2.co/mcp. Call are_get_assessment_scope first. Specify target type, native transport, observed version, representative task, authorization scope and evaluated dimensions (software, interface, data). A public endpoint is required only for actual remote MCP connection, and verified public discovery is a separate internal batch policy.
+> Profiles: MCP_V55 uses 32 product criteria and are.evidence.v5.5; NATIVE_PILOT uses a separate experimental transport-neutral profile and native observations; ADOPTER uses 23 organizational scenario criteria in the offline pilot. Read are_get_criteria with the relevant profile and follow next. Never translate historical assessments to current verdicts or claim certification.
+> Evidence: record original observed results, exact versions, independent reference material, applicability and attribution. UNKNOWN, NOT_TESTED and BLOCKED_AUTH are not FAIL. NOT_APPLICABLE requires proven applicability conditions. Never simulate MCP JSON-RPC for native software, interface, data or infrastructure.
+> Start a private product assessment with are_begin_assessment; then are_get_task, are_get_evidence_contract, are_validate_assessment and once valid, are_submit_assessment. No credentials, unauthorized effects, automatic public release or third-party contact. In native pilot, machine-checked observations are provisional; human review and calibration remain necessary.
 >
-> 1. Respect published conditions, rate limits and consent. No credential bypass, arbitrary business writes, payments, messages, deletion, account/device control or traffic load tests.
-> 2. Discover the real protocol and all paginated tools/list metadata. Inspect names, schemas, annotations, authorization requirements and suspected side-effect conflicts. A declared readOnlyHint is NOT execution permission.
-> 3. Separate static coverage from tools actually called. Only perform genuinely harmless public calls where expressly permitted and within a bounded budget; otherwise mark NOT_TESTED. If source exists, pin SHA and mark deployment binding BOUND/UNBOUND.
-> 4. If a real model-based Agent can lawfully run a safe task, independently verify outcome against a public oracle. An SDK script is a protocol probe, not an Agent task.
-> 5. Map a named scenario against the 39 checks and T10 applicability. Without owner source, identity/authorization evidence or local --workspace audit capability, return NOT_VERIFIED and MATURITY_NOT_ESTABLISHED, not a speculative L0–L4.
-> 6. Publish only safe, reproducible observed facts, clear unknowns and the top 3 optional improvement suggestions. Share sensitive security findings privately, not in public issue comments.
+> 1. Select the appropriate object type, task scope, evidence profile, dimensions and evaluator mode. Distinguish product readiness, adopter governance and model/host capability.
+> 2. Inspect the actual native operation or data inventory. For MCP use the original paginated tools/list; for ordinary software, interfaces, data and infrastructure use actual native contracts and outputs.
+> 3. Run only authorized isolated tests and preserve original input/output and independent reference snapshots. Record unknowns, blocked access, real coverage and resource usage.
+> 4. Create the assigned private evidence package. Use exact profile-specific criteria; do not apply MCP-only implementation requirements to other targets.
+> 5. Validate the entire package and repair unsupported claims, then make one private submission. Preserve its receipt; no automatic publication.
+> 6. Report the top three supported improvements, actual outcome, uncertainty, untested scope and proposed retests.
 >
-> Label Community independent review / Not an ARE-issued certification. Never contact, register or submit on behalf of an external Creator without approval.
+> Evidence-backed provisional findings only. No general readiness grade, certification or independently attested result without the appropriate review.
 <!-- ARE_PROMPT_AUTOGEN_END -->
 
 Use [Self Evaluate](SELF_EVALUATE_MCP.md) for owner-controlled testing and [Maintainer Retest](MAINTAINER_RETEST_MCP.md) after a fix.

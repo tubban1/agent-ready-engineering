@@ -47,7 +47,7 @@
   function setLanguage(next){
     locale=next==="zh-CN"?"zh-CN":"en";
     document.documentElement.lang=locale;
-    document.title=t("ARE Evaluations — Evidence-first MCP Reviews","ARE 评估 · 证据驱动的 MCP 审查");
+    document.title=t("ARE Evaluations — Software-side Agent Readiness","ARE 评估 · 软件侧智能体就绪度");
     document.querySelectorAll("[data-i18n]").forEach(node=>{
       const key=node.dataset.i18n;
       node.textContent=locale==="en"?en[key]:(window.ARE_ZH?.[key]??en[key]);
@@ -93,8 +93,8 @@
   }
   function caseSummary(x){
     if(classification(x)!=="published_case")return t(
-      "Public repository discovered. Tool behavior, authorization and 39-check maturity have not been independently established.",
-      "仅发现公开仓库，尚未独立验证工具运行、授权或 39 项成熟度。");
+      "Public repository discovered. Tool behavior, authorization and current readiness have not been independently established.",
+      "仅发现公开仓库，尚未独立验证工具运行、授权或当前就绪度。");
     if(locale==="zh-CN")return x.summary||"";
     return "Solarstorm public read-only pilot: four tools exercised; one real Agent task checked against NOAA. The inspected source and live deployment versions were not proven identical. This is not certification.";
   }
@@ -121,7 +121,7 @@
       "Public source v1.0.3 and live serverInfo v1.0.0 could not be linked to the same deployment.",
       "Invalid latitude 999 returned a textual error with isError=false; a missing latitude returned isError=true. Engineering consistency recommendation, not a proven MCP MUST violation.",
       "One 60-second Kp timeout was observed; subsequent calls succeeded in 683 ms and 252 ms. This is an isolated latency outlier.",
-      "The 39 checks: 4 PASS, 2 design-level FAIL, 10 N/A and 23 NOT_VERIFIED. MATURITY_NOT_ESTABLISHED."
+      "Historical 39-check method: 4 PASS, 2 design-level FAIL, 10 N/A and 23 NOT_VERIFIED. MATURITY_NOT_ESTABLISHED."
     ]
   };
   function renderBullets(arr){
@@ -255,7 +255,7 @@
       .concat([
         {title:t("Verify runtime behavior","核实运行行为"),detail:t("Run an authorized, bounded task with independent outcome verification; never infer safe behavior from tools/list.","在获授权的边界内运行任务，用独立真值核对结果；不能从 tools/list 推断安全。")},
         {title:t("Inspect permissions & recovery","审查权限与恢复"),detail:t("Confirm tool side effects, cancellation and recovery against source and a pinned deployed version.","根据固定的源码和部署版本核对副作用、取消及恢复。")},
-        {title:t("Review 39-check evidence","复核 39 项证据"),detail:t("Use local --workspace T07/T10 review. Unknowns are not PASS and a static preflight is not certification.","使用本地 --workspace 对 T07/T10 复核；UNKNOWN 不是 PASS，预检也不是认证。")}
+        {title:t("Review current evidence profile","复核当前证据配置"),detail:t("Use the assigned versioned criteria and primary evidence. Unknowns are not PASS; historical discovery is not certification.","使用当前配置及原始证据复核；UNKNOWN 不是 PASS，历史预检不是认证。")}
       ])
     ).slice(0,3);
     $("topFixes").innerHTML=ranked.map((p,i)=>
@@ -264,18 +264,12 @@
     $("claimBtn").disabled=Boolean(r.publicView);
     if(scroll)$("reportPanel").scrollIntoView({behavior:"smooth",block:"start"});
   }
-  async function submit(evt){
-    evt.preventDefault();
-    $("submitBtn").disabled=true;
-    message("submitStatus","Reading live MCP tool declarations…","正在读取实际 MCP 工具声明…");
-    try{
-      const result=await getJSON(SCORE_API+"/v2/submit",{endpoint:$("targetInput").value.trim()});
-      isPublic=false;renderReport(result);
-      message("submitStatus",result.existing?"Existing entry: verify domain control to reassess.":"Preflight recorded; no Agent task or safety certification was performed.",
-        result.existing?"已存在记录：验证域名控制权后可复评。":"已保存预检记录；未进行真实 Agent 任务或安全认证。");
-    }catch(e){message("submitStatus",msgForError(e.message),msgForError(e.message),true);}
-    finally{$("submitBtn").disabled=false;}
+  function assessmentPrompt(){
+    const name=$("targetInput").value.trim()||"<target>";
+    return t("Connect ARE at https://are.world2.co/mcp. Assess "+name+". Call are_get_assessment_scope, choose the object, task, version, dimensions, authorized transport and evaluator mode. Read are_get_criteria, then are_begin_assessment for private product evaluation. Preserve native evidence, validate and submit once. No certification or unapproved effects.",
+      "连接 ARE：https://are.world2.co/mcp。评估 "+name+"。调用 are_get_assessment_scope，选择对象、任务、版本、维度、授权执行方式及评估模式。读取 are_get_criteria，再调用 are_begin_assessment 创建私有产品评估。保留原生证据，校验后仅一次提交。不得声称认证或执行未授权副作用。");
   }
+  async function submit(evt){evt.preventDefault();await copy(assessmentPrompt(),"submitStatus");}
   async function startClaim(){
     if(!active?.target_id)return message("claimStatus","Submit an endpoint first.","请先提交 Endpoint。",true);
     try{
@@ -379,10 +373,7 @@
     target_id:active?.target_id,evaluator_version:active?.evaluator_version,
     contract_components:active?.score_components,findings:active?.findings,
     runtime:"UNKNOWN",maturity:"MATURITY_NOT_ESTABLISHED"},null,2),"submitStatus"));
-  $("copyPromptBtn").addEventListener("click",()=>copy(
-    t("Call are_score_mcp on the connected ARE MCP at https://are.world2.co/mcp with only {endpoint: '"+($("targetInput").value.trim()||"https://example.com/mcp")+"'}; give static observations and UNKNOWNs, not a safety or maturity grade.",
-      "调用已连接的 ARE MCP https://are.world2.co/mcp 的 are_score_mcp，仅传入 endpoint: "+($("targetInput").value.trim()||"https://example.com/mcp")+"；只报告静态观察和 UNKNOWN，不输出安全或成熟度等级。"),
-    "submitStatus"));
+  $("copyPromptBtn").addEventListener("click",()=>copy(assessmentPrompt(),"submitStatus"));
   setLanguage(locale);
   loadPortfolio();loadMetadata();loadCreators();
   const id=new URLSearchParams(location.search).get("report");

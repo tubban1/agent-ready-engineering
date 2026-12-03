@@ -6,6 +6,8 @@ import {createHash,timingSafeEqual} from "node:crypto";
 import {pipelinePage} from "./pipeline-page.mjs";
 import {TASK_CRITERIA,CRITERIA_VERSION} from "./criteria-compact.mjs";
 import {v55EvidenceGuide,EVIDENCE_PROTOCOL} from "./evaluation-contract-v55.mjs";
+import {NATIVE_PROFILE,TARGET_SCOPE,ADOPTER_CRITERIA} from "./native-catalog.mjs";
+import {nativeContract} from "./native-assessment.mjs";
 import {beginManualAssessment,MANUAL_COHORT,MODES} from "./manual-assessment.mjs";
 import {taskAgentAction} from "./task-service.mjs";
 import {publicTesterAction} from "./tester-service.mjs";
@@ -32,12 +34,14 @@ export function validateSubmission(data, reviewerId) {
  const {cohort_id,repository_key,report,agent_tasks=[],recommendations=[],summary="",contact_route={},source_binding={}}=data;
  const official=cohort_id==="ARE-OFFICIAL-20261202";
  const manual=cohort_id===MANUAL_COHORT;
+ const native=manual&&report?.criteria_version===NATIVE_PROFILE.version;
+ const ids=native?NATIVE_PROFILE.criteria.map(c=>c.id):PRODUCT_CHECKS;
  if(!((cohort_id==="ARE100-VALUE-20261115"&&REPO.test(repository_key||"")&&!repository_key.startsWith("official/"))
     ||(manual&&/^manual\/[0-9a-f-]{36}$/.test(repository_key||""))
     ||(official&&/^official\/[a-z0-9][a-z0-9-]{2,62}$/.test(repository_key||"")))
    ||repository_key.length>160)fail("not_catalog_target");
  if(!report||report.schema!=="are.assessment.result.v3"||(manual?!MODES.has(report.mode):report.mode!=="ARE_INDEPENDENT")||
-    report.track!=="product"||report.criteria_version!=="are.criteria.v5.4"||
+    report.track!=="product"||(!native&&report.criteria_version!=="are.criteria.v5.4")||
     report.certification!==false||report.public_release_authorized!==false||
     report.maturity_level!==null)fail("unsupported_assessment");
  const target=report.target,assessor=report.assessor;
@@ -48,11 +52,11 @@ export function validateSubmission(data, reviewerId) {
     !validText(target.owner_organization,200)||!assessor||
     assessor.id!==reviewerId||!validText(assessor.organization,200)||
     ((report.mode==="PROJECT_SELF")!==(assessor.organization.trim().toLowerCase()===target.owner_organization.trim().toLowerCase())))fail("reviewer_or_version_mismatch");
- if(!Array.isArray(report.findings)||report.findings.length!==PRODUCT_CHECKS.length)fail("incomplete_criteria");
+ if(!Array.isArray(report.findings)||report.findings.length!==ids.length)fail("incomplete_criteria");
  const got=new Set();
  let decisive=0;
  for(const f of report.findings){
-   if(!f||typeof f.check_id!=="string"||!PRODUCT_CHECKS.includes(f.check_id)||got.has(f.check_id)||
+   if(!f||typeof f.check_id!=="string"||!ids.includes(f.check_id)||got.has(f.check_id)||
       !STATES.has(f.status)||f.evaluator_mode!==report.mode||
       f.evidence_class!=="ASSESSOR_DECLARED_PROVENANCE_NOT_EXTERNALLY_ATTESTED")fail("invalid_finding");
    got.add(f.check_id);
@@ -70,7 +74,7 @@ export function validateSubmission(data, reviewerId) {
       (["PASS","FAIL"].includes(t.status)&&!validText(t.oracle_ref,240))||
       !["PASS","FAIL","BLOCKED_AUTH","NOT_TESTED"].includes(t.status)||
       typeof t.authorized!=="boolean"||!validText(t.agent,140))fail("invalid_agent_task");
-   if(t.authorized&&["PASS","FAIL"].includes(t.status)&&t.oracle_verified===true)verifiedTasks++;
+   if(!native&&report.mode==="ARE_INDEPENDENT"&&t.authorized&&["PASS","FAIL"].includes(t.status)&&t.oracle_verified===true)verifiedTasks++;
  }
  if(contact_route===null||typeof contact_route!=="object"||Array.isArray(contact_route)||
     (contact_route.url && (!((official||manual) ? /^https:\/\//.test(contact_route.url) : /^https:\/\/github\.com\//.test(contact_route.url))||contact_route.url.length>300))||
@@ -131,6 +135,12 @@ export function makeHandler({sql=neonSql,githubVerify=verifiedGitHubSha,repoVeri
     "Access-Control-Allow-Headers":"Authorization,Content-Type",
     "Access-Control-Allow-Origin":req.headers.get("origin")==="https://are.world2.co"?"https://are.world2.co":"null"
   }});
+  if(path==="/v3/catalog/scope"&&req.method==="GET")
+    return response(req,200,{ok:true,...TARGET_SCOPE,profiles:{MCP_V55:{count:32,version:CRITERIA_VERSION},NATIVE_PILOT:{count:32,version:NATIVE_PROFILE.version},ADOPTER:{count:23,status:"OFFLINE_PILOT"}}});
+  if(path==="/v3/catalog/native"&&req.method==="GET")
+    return response(req,200,{ok:true,...nativeContract(),criteria:NATIVE_PROFILE.criteria});
+  if(path==="/v3/catalog/adopter"&&req.method==="GET")
+    return response(req,200,{ok:true,track:"adopter",status:"OFFLINE_PILOT",total:ADOPTER_CRITERIA.length,criteria:ADOPTER_CRITERIA});
   if(path==="/v3/catalog/contract"&&req.method==="GET")
     return response(req,200,{ok:true,criteria_version:CRITERIA_VERSION,evidence_protocol:EVIDENCE_PROTOCOL,
       total:TASK_CRITERIA.length,contract:v55EvidenceGuide(),

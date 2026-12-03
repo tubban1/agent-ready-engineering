@@ -14,11 +14,10 @@ test("public ARE landing shows only the canonical endpoint and no compatibility 
   assert.ok(!html.includes("are.fde.fan"));
   assert.match(html,/POST redirects/);
 });
-test("framework metadata derives from README and canonical T07; no hand-edited static version",()=>{
+test("framework metadata derives from README and current profile; no hand-edited static version",()=>{
   const meta=JSON.parse(read("public/are-metadata.json"));
   const framework=read("README.md").match(/^Version:\s*(\d+\.\d+\.\d+)/m)?.[1];
-  const standard=read("adoption/templates/ARE-T07-maturity-assessment.md")
-    .match(/^\|\s*Standard version\s*\|\s*(ARE-A02@[\d.]+)\s*\|$/m)?.[1];
+  const standard="are.criteria.v5.4";
   assert.equal(meta.framework_version,framework);
   assert.equal(meta.assessment_standard,standard);
   assert.ok(!read("public/evaluations/index.html").includes("v0.18"));

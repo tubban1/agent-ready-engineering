@@ -218,6 +218,7 @@ async function serve(req){
   return res(req,404,{error:"not_found"});
  }
  if(req.method!=="POST")return res(req,405,{error:"method_not_allowed"});
+ if(["/v2/submit","/v2/reassess","/v2/evidence","/v2/claim/start","/v2/claim/verify"].includes(u.pathname))return res(req,410,{ok:false,error:"retired_assessment_api",canonical:"https://are.world2.co/mcp",next:"are_begin_assessment"});
  if(origin&&!ORIGINS.has(origin))return res(req,403,{error:"origin_not_allowed"});
  await limitWrites();
  const body=await postBody(req);
@@ -250,7 +251,7 @@ async function serve(req){
  if(u.pathname==="/v2/publish"){
   assertFields(body,["target_id","owner_token","public"]);
   await ownerRequired(body.target_id,body.owner_token);
-  if(typeof body.public!=="boolean")throw Error("public_boolean_required");
+  if(body.public!==false)return res(req,410,{ok:false,error:"retired_assessment_publication",canonical:"https://are.world2.co/mcp"});
   const update=await sql("WITH u AS (UPDATE are_eval.benchmark_targets SET is_public=$2,updated_at=now() WHERE id=$1::uuid RETURNING id,is_public) SELECT row_to_json(u)::text FROM u",[body.target_id,body.public]);
   return res(req,200,{ok:true,...update});
  }

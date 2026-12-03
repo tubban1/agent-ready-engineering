@@ -1,4 +1,7 @@
 {
   "framework_version": "0.19.0",
-  "assessment_standard": "ARE-A02@0.5"
+  "assessment_standard": "are.criteria.v5.4",
+  "native_profile": "are.native.criteria.pilot.v1",
+  "native_status": "EXPERIMENTAL_NOT_CERTIFIABLE",
+  "adopter_status": "OFFLINE_PILOT"
 }
