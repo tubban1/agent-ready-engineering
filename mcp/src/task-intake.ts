@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {productCriteria} from "./product-criteria.js";
 import type {McpServer} from "@modelcontextprotocol/server";
 
 const ENDPOINT="https://br-raspy-hat-b96bluqn-areintake.compute.c-7.eu-central-1.aws.neon.tech";
@@ -38,6 +39,25 @@ async function request(path:Parameters<typeof callTaskApi>[0],secret:string,payl
 }
 
 export function registerTaskTools(server:McpServer):void{
+ server.registerTool("are_begin_assessment",{
+  title:"Begin a private assessment for any product or infrastructure",
+  description:"Start a private user-requested PROJECT_SELF or ARE_INDEPENDENT assessment of MCP, software or IT infrastructure. Public endpoint is optional except when declaring a known remote MCP connection. The target is not fetched by ARE; use authorized native host tests. No certification, external writes or publishing. The returned task token is scoped and shown once.",
+  inputSchema:z.object({
+    display_name:z.string().min(1).max(100),target_type:z.enum(["MCP_SERVER","SOFTWARE","IT_INFRASTRUCTURE"]),
+    evaluator_mode:z.enum(["PROJECT_SELF","ARE_INDEPENDENT"]),transport:z.enum(["HTTP","SSE","STDIO","LOCAL","API","SOURCE_ONLY","OTHER"]),
+    owner_organization:z.string().min(2).max(150),assessor_organization:z.string().min(2).max(150),
+    observed_version:z.string().min(1).max(150),source_revision:z.string().default("SOURCE_NOT_ATTESTED"),
+    source_url:z.string().url().nullable().optional(),endpoint:z.string().url().nullable().optional(),
+    authorization_scope:z.string().min(12).max(500),auth_mode:z.enum(["NONE","OAUTH","API_KEY","UNKNOWN"]).default("UNKNOWN")
+  }),annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}
+ },async(args)=>{
+  try{
+   const r=await fetch(ENDPOINT+"/v3/assessment/begin",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(args),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(18000)});
+   const body=await r.json() as TaskData;
+   return r.ok?ok(body):fail(String(body.error||"assessment_creation_failed"));
+  }catch{return fail("assessment_creation_unavailable")}
+ });
+
  server.registerTool("are_get_task",{
   title:"Read my assigned ARE evaluation task",
   description:"Use the task-scoped Token provided by the ARE Owner to retrieve EXACTLY one assigned open-source project, assignee identity, evaluation instructions and expiry. Returns a prefilled 32-check evidence_package_template (fill actual evidence and version fields before submission). Token is not echoed and cannot authorize publication, third-party writes or other tasks.",
@@ -45,10 +65,10 @@ export function registerTaskTools(server:McpServer):void{
  },async ({task_token})=>request("/v3/task/read",task_token));
 
  server.registerTool("are_get_criteria",{
-  title:"Read 32 independent product assessment protocols for my task",
-  description:"Return 8 consecutive version-pinned ARE product criteria with applicability, minimum sample counts, required evidence, procedure and pass rule. Call with offsets 0,8,16,24 until next=null. Only this assigned task's Token is accepted. Do not guess applicability or mark missing evidence PASS.",
-  inputSchema:z.object({task_token:token,offset:z.number().int().min(0).max(32).default(0)}),annotations:TASK_READONLY
- },async ({task_token,offset})=>request("/v3/task/criteria",task_token,{offset}));
+  title:"Read the 32 current product assessment protocols",
+  description:"Return 8 consecutive version-pinned ARE product criteria with applicability, minimum sample counts, required evidence, procedure and pass rule. Call with offsets 0,8,16,24 until next=null. Public catalog; use optional task token to retrieve the identical assigned criteria. Do not guess applicability or mark missing evidence PASS.",
+  inputSchema:z.object({task_token:token.optional(),offset:z.number().int().min(0).max(32).default(0)}),annotations:TASK_READONLY
+ },async ({task_token,offset})=>task_token?request("/v3/task/criteria",task_token,{offset}):ok(productCriteria(offset)));
 
  server.registerTool("are_request_authorization",{
   title:"Record target MCP authentication challenge and initiate provider-native login",
@@ -101,8 +121,15 @@ export function registerTaskTools(server:McpServer):void{
  server.registerTool("are_get_evidence_contract",{
   title:"Get ARE V5.5 strict assessment contract, required MCP setup and safe teardown lifecycle",
   description:"Breaking V5.5: independent domain Oracle now MUST include distinct upstream source lineage and coverage. WINDOW data requires start/end, interval, expected/observed rows, every observed timestamp, and a hashed independent oracle_snapshot with all expected timestamps; missing rows or SHARED_UPSTREAM reject PASS. Endpoint and schema hashes do not prove deployment commit. Tool PASS requires independent domain/semantic oracle, not text-only success; BLOCKED must match actual native error, criterion PASS must reference relevant tests/docs. Only V5.5 evidence packages are accepted; older schemas have no compatibility adapter. Includes required target-MCP discovery, host-specific setup/connection, provider OAuth, real smoke test and bounded task-owned teardown after confirmed COMPLETE Neon submission. Read EXACT machine-readable requirements for all 32 ARE criteria (applicability conditions, evidence metrics, minimum samples), stable raw MCP observation grammar, independent oracle proof, agent goals and deployment binding; use this instead of trial/error or cloning the source repo. This tool does not submit or alter anything.",
-  inputSchema:z.object({task_token:token}),annotations:TASK_READONLY
- },async ({task_token})=>request("/v3/task/contract",task_token));
+  inputSchema:z.object({task_token:token.optional()}),annotations:TASK_READONLY
+ },async ({task_token})=>{
+   if(task_token)return request("/v3/task/contract",task_token);
+   try{
+     const response=await fetch(ENDPOINT+"/v3/catalog/contract",{method:"GET",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(18000)});
+     if(!response.ok)return fail("public_contract_unavailable");
+     return ok(await response.json() as TaskData);
+   }catch{return fail("public_contract_unavailable")}
+ });
 
  server.registerTool("are_capture_readonly",{
   title:"Capture an independently observed read-only MCP response from a screened target",

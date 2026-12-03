@@ -93,14 +93,17 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    source_kind:assignment.plan_snapshot?.source_kind||"GITHUB_REPOSITORY",
    official_source_url:assignment.plan_snapshot?.official_source_url||null,
    auth_mode:assignment.plan_snapshot?.auth_mode||assignment.screened_auth_mode||"UNKNOWN"};
+ const manual=task.source_kind==="MANUAL_TARGET"?task.plan:null;
+ const mode=manual?.evaluator_mode||"ARE_INDEPENDENT";
+ if(manual){task.target_type=manual.target_type;task.transport=manual.transport;task.observation_surface=manual.observation_surface;task.endpoint.status=manual.runtime_endpoint?"ASSESSOR_DECLARED":"NOT_REQUIRED";}
  if(path==="/v3/task/read"&&req.method==="POST")return {status:200,data:{ok:true,task,criteria_version:"are.criteria.v5.4",
-   assessment_mode:"ARE_INDEPENDENT",track:"product",task_token_echoed:false,
+   assessment_mode:mode,track:"product",task_token_echoed:false,
    workflow:["are_get_task","are_get_criteria","are_request_authorization_if_needed","are_record_provider_handoff_START_FINISH_if_needed","are_checkpoint","are_validate_assessment","are_submit_assessment"],
    constraints:["Only authorized non-destructive operations","Record UNKNOWN/NOT_TESTED rather than fabricate results",
       "No public release of a third-party independent report without owner approval"],
    evidence_schema:"are.assessment.result.v3",evidence_protocol:EVIDENCE_PROTOCOL,
    evaluation_lifecycle:mcpEvaluationLifecycle(),
-   evidence_contract_tool:"are_get_evidence_contract",capture_tool:"are_capture_readonly",private:true,
+   evidence_contract_tool:"are_get_evidence_contract",capture_tool:manual?null:"are_capture_readonly",private:true,
    authorization_request_tool:"are_request_authorization",
    authorization_status_tool:"are_get_authorization_status",
    test_plan:(await import("./pipeline-service.mjs")).estimatePlan(Number(task.plan?.declared_tool_count||0),task.plan?.auth_mode||"UNKNOWN",task.plan?.risk_level||"LOW"),
@@ -113,16 +116,17 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
      test_metadata:{discovered_tool_count:0,minutes_used:0,auth_mode:task.auth_mode,
        duration:{kind:"UNMEASURED",source:"UNKNOWN",active_minutes:null},applicability_facts:{}},
      source_binding:{verified:false,evidence_ref:"",reason:"Not yet verified by independent source-to-deployment observations"},
-     contact_route:{url:"https://github.com/"+task.repository_key},
-     report:{schema:"are.assessment.result.v3",mode:"ARE_INDEPENDENT",track:"product",
+     contact_route:manual?{}:{url:"https://github.com/"+task.repository_key},
+     report:{schema:"are.assessment.result.v3",mode,track:"product",
        criteria_version:"are.criteria.v5.4",maturity_level:null,certification:false,
        public_release_authorized:false,
-       target:{id:task.repository_key,source_revision:"REPLACE_WITH_ACTUAL_40_HEX_GIT_SHA",
-          observed_version:"REPLACE_WITH_ACTUALLY_OBSERVED_VERSION",
-          owner_organization:"REPLACE_WITH_SOURCE_PROJECT_ORG",endpoint:task.endpoint.url},
+       target:{id:task.repository_key,source_revision:manual?.source_revision||"REPLACE_WITH_ACTUAL_40_HEX_GIT_SHA",
+          observed_version:manual?.observed_version||"REPLACE_WITH_ACTUALLY_OBSERVED_VERSION",
+          owner_organization:manual?.owner_organization||"REPLACE_WITH_SOURCE_PROJECT_ORG",endpoint:task.endpoint.url,
+          ...(manual?{source_kind:"MANUAL_TARGET",target_type:manual.target_type,transport:manual.transport,observation_surface:manual.observation_surface}:{})},
        assessor:{id:task.assignee_id,organization:task.assessor_organization},
        findings:criteria.map(c=>({check_id:c.id,status:"NOT_TESTED",reason:"Not yet assessed; replace after testing",
-         evaluator_mode:"ARE_INDEPENDENT",
+         evaluator_mode:mode,
          evidence_class:"ASSESSOR_DECLARED_PROVENANCE_NOT_EXTERNALLY_ATTESTED"}))}
     }
  }};
@@ -192,6 +196,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
        pass_if:c.pass_if,minimum_samples:c.minimum_samples,obligation:c.obligation})),
      private:true,public_release_authorized:false}};
  if(path==="/v3/task/capture"&&req.method==="POST"){
+   if(manual)return {status:403,data:{error:"manual_target_host_observation_only"}};
    const input=await jsonBody(req);
    const capture=await captureReadOnly(input,{assignment,tokenDigest:digest,sql});
    return {status:200,data:{...capture,private:true,public_release_authorized:false}};
@@ -228,7 +233,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
      repositoryKey:task.repository_key,expectedEndpoint:task.endpoint.url,
      sourceKind:task.plan?.source_kind||"GITHUB_REPOSITORY",
      authMode:payload?.test_metadata?.auth_mode==="OAUTH"?"OAUTH":task.auth_mode,
-     baseValidate:validateSubmission
+     baseValidate:validateSubmission,manualPlan:manual
    });
    const hasUnfinishedProtectedTools=(hydrated.tool_coverage||[]).some(row=>row.status==="BLOCKED_AUTH")||
      (hydrated.agent_tasks||[]).some(row=>row.status==="BLOCKED_AUTH")||
@@ -297,7 +302,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
      hydrated.test_metadata.minutes_used<0||hydrated.test_metadata.minutes_used>1440)
     error("missing_full_test_metadata");
   const coverage=validateCoverage(hydrated.tool_coverage,hydrated.test_blockers,hydrated.test_metadata.discovered_tool_count);
-  if(coverage.total===0&&input.report?.target?.endpoint&&!(
+  if(!manual&&coverage.total===0&&input.report?.target?.endpoint&&!(
     (task.auth_mode==="OAUTH"||input.test_metadata?.auth_mode==="OAUTH")&&
     input.test_blockers?.some(x=>x.cause==="OAUTH")&&
     input.agent_tasks?.some(x=>x.status==="BLOCKED_AUTH")
@@ -326,7 +331,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
        assessment.source_binding?.verified!==false||
        (task.endpoint.url&&assessment.endpoint!==task.endpoint.url))
       return {status:422,data:{error:"official_provider_identity_or_endpoint_mismatch"}};
-  }else{
+  }else if(!manual){
     const verified=await githubVerify(assessment.repository_key,assessment.source_revision);
     if(!verified)return {status:422,data:{error:"github_source_revision_unverified"}};
   }
@@ -346,7 +351,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
     repository_key:submitted.repository_key,stage:submitted.state,
     safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
     content_sha256:taskScopedDigest,task_token_closed:true,final_submission:true,
-    cleanup_eligibility:cleanupEligibility({submission_id:submitted.id,task_token_closed:true,
+    cleanup_eligibility:manual?{eligible:false,reason:"manual_assessment_host_cleanup_not_managed_by_ARE"}:cleanupEligibility({submission_id:submitted.id,task_token_closed:true,
       test_completion:preflight.completion}),
     receipt_hint:"Read the submission in the ARE tester page. The task token has automatically expired.",
     private:true,public_release_authorized:false}};
