@@ -1,5 +1,6 @@
 /* English is the HTML source language; Chinese is complete at both UI and report level. */
 window.ARE_ZH = {
+ archiveOwnerTitle:"历史报告所有者入口",archiveOwnerIntro:"仅限已有所有者。读取历史记录或撤回公开，不再提供评分和域名认领。",archiveId:"历史对象 ID",withdrawArchive:"撤回公开",
  navigation:"工作台",overview:"总览",preflight:"评估入口",projects:"公开研究",creators:"开发者报告",method:"方法与边界",
  publicOnly:"仅公开证据 · 非认证",mcpDocs:"连接 ARE MCP",workspace:"ARE 评估",connecting:"正在连接",
  eyebrow:"公开证据工作台",headline:"评估软件、接口和数据支持智能体完成任务的能力。",
@@ -21,7 +22,7 @@ window.ARE_ZH = {
  topFixes:"下一步最应核查的三项建议",copyReport:"复制证据摘要",claim:"验证归属并改进",claimTitle:"开发者认领、复评与发布",
  claimIntro:"更新评估历史前须证明对 Endpoint 域名的控制权。是否公开由所有者自行决定。",
  startClaim:"获取域名验证挑战",challengeExplain:"请在 MCP 域名的 /.well-known/are-verification.txt 发布以下完整文本：",
- verifyClaim:"验证域名控制权",ownerToken:"一次性 Owner Token",copyToken:"复制 Token",reassess:"重新预检",
+ verifyClaim:"验证域名控制权",ownerToken:"已有 Owner Token",copyToken:"复制 Token",reassess:"重新预检",
  publish:"自愿公开",history:"查看历史",evidenceTitle:"补充待审核证据",checkId:"检查 ID",evidenceType:"证据类型",
  documented:"文档",inspected:"源码检查",tested:"测试记录",selfReported:"自述",evidenceUrl:"公开证据 URL",
  evidenceNote:"上下文 / 复现步骤",submitEvidence:"提交证据待复核",
@@ -30,7 +31,7 @@ window.ARE_ZH = {
  allStages:"全部证据阶段",publishedCases:"已发布案例",directoryEntries:"仅目录元数据",
  projectName:"项目 / 来源",category:"分类",evidenceStage:"证据阶段",latestChecked:"最近核查",details:"详情",loading:"正在读取公开目录…",
  cohortTitle:"ARE100 历史研究样本 · 元数据",cohortDesc:"独立记录的 tools/list 研究样本，不代表评估排名，也不能与公开项目数相加。",
- stepThree:"03 / 开发者报告",creatorHeading:"开发者主动公开的预检历史",creatorDesc:"仅经域名验证的所有者可选择公开。未认领的提交绝不在此列出。",
+ stepThree:"03 / 开发者报告",creatorHeading:"历史开发者报告",creatorDesc:"仅展示已由核验所有者公开的历史报告，不支持新的公开发布。",
  loadingReports:"正在读取公开报告…",stepFour:"04 / 评估方法",methodHeading:"证据优先于成熟度",
  method1:"审查工具契约",method1Text:"匿名 initialize 和 tools/list 可以观察接口声明，不能验证真实权限和业务结果。",
  method2:"验证真实任务",method2Text:"授权 Agent 和独立 Oracle 用于证明业务结果。SDK 单次调用不等于真实 Agent 成功。",

@@ -4,6 +4,9 @@
 > Language: English (canonical). Chinese reading aid: `ARE-A02-agent-ready-maturity-model.zh.md`. Terms follow `../references/ARE-R03-glossary.md`.
 > Related: `ARE-A01-agent-ready-implementation-checklist.md` (P0–P8), `templates/` (deliverables), `templates/ARE-T07-maturity-assessment.md` (assessment form), `templates/ARE-T08-scenario-screening.md` (screening many candidates), `templates/ARE-T09-portfolio-report.md` (portfolio report and roadmap)
 
+
+> **Historical reference only / 历史参考：** Not an active assessment profile. New product assessments use the assigned current evidence profile at https://are.world2.co/mcp. Do not reuse historical verdicts.
+
 ## Purpose
 - Show a service maintainer or enterprise which level **a given scenario** has provisionally reached, what evidence is missing and what concrete actions matter for Agent task outcomes.
 - Turn “can this be exposed to agents?” into checkable thresholds: read-only exposure, write exposure and scaling up each require a different level.

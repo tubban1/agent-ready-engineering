@@ -35,5 +35,5 @@ node scripts/sync-are-evaluation-prompts.mjs --check
 npm test --prefix mcp
 \`\`\`
 
-The repository test fails when any generated copy diverges from the canonical JSON or omits the ARE-A02@0.5/T10 evidence gates. Never hand-edit generated prompt blocks in the output documents.
+The repository test fails when any generated copy diverges from the canonical JSON or omits current scope, assigned profiles, evidence states or private submission gates. Never hand-edit generated prompt blocks in the output documents.
 The public ARE MCP is for knowledge/templates. The assessment tools require an authorized local ARE MCP with \`--workspace\`; a prompt cannot install tools or grant credentials.

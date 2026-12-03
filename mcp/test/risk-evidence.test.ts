@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from "node:fs";
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {Workspace} from "../src/workspace.js";
@@ -129,11 +129,8 @@ test("historical T07 is not silently converted to current standard or certified"
   assert.equal(r.verified_level,null);
  }finally{rmSync(f.dir,{force:true,recursive:true});}
 });
-test("T10 template is discoverable through the existing MCP knowledge entry",()=>{
- const t=getTemplate("T10","en");
- assert.equal(t.id,"ARE-T10");
- assert.match(t.content,/Operation-level Risk Profile/);
- assert.match(t.workspace_path||"",/operation-risk-profile\.json/);
+test("historical T10 template is excluded from the current knowledge entry",()=>{
+ assert.throws(()=>getTemplate("T10","en"),/retired_assessment_document/);
 });
 test("A02 links live evidence instead of claiming no empirical work; Benchmark UI hides total",()=>{
  const root=resolve(import.meta.dirname||".","../..");
@@ -142,9 +139,10 @@ test("A02 links live evidence instead of claiming no empirical work; Benchmark U
  assert.match(eng,/are\.world2\.co\/evaluations/);
  assert.match(zh,/are\.world2\.co\/benchmark/);
  assert.ok(!eng.includes("There is currently no data showing"));
- const ui=readFileSync(join(root,"public/benchmark/index.html"),"utf8");
- const app=readFileSync(join(root,"public/benchmark/app.js"),"utf8");
+ assert.equal(existsSync(join(root,"public/benchmark/index.html")),false);
+ assert.equal(existsSync(join(root,"public/benchmark/app.js")),false);
+ const ui=readFileSync(join(root,"public/evaluations/index.html"),"utf8");
+ const app=readFileSync(join(root,"public/evaluations/app.js"),"utf8");
  assert.ok(!ui.includes('id="scoreNumber"'));
- assert.ok(!app.includes('Number(x.score)+"/100"'));
- assert.ok(!app.includes('"静态预检 / 100"'));
+ assert.doesNotMatch(app,/\/v2\/(submit|reassess|claim|evidence)/);
 });

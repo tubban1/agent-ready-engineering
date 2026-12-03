@@ -70,7 +70,7 @@ ARE now has a documented, evidence-scoped public case and reusable prompts. **Th
 The ARE MCP implementation uses the official TypeScript SDK v2 to support both **MCP 2026-07-28** (`server/discover`, per-request metadata, result types and list caching) and older **2025-era clients** over Streamable HTTP and stdio. **Verify deployed support with a live probe**: `node mcp/conformance/probe.mjs https://are.world2.co/mcp`. Source changes or local tests alone do not prove a live deployment.
 
 - [Official protocol conformance profile](conformance/README.md): a version-pinned subset of protocol MUST/SHOULD checks. It is **not** an official MCP conformance certification.
-- [ARE engineering readiness](conformance/are-engineering.rules.json): separate scenario-based L0–L4 checks from [ARE-A02](adoption/ARE-A02-agent-ready-maturity-model.md), based on business outcomes, recovery, authorization and evidence. A protocol PASS does not certify a business as L3/L4.
+- [Historical engineering rubric](conformance/are-engineering.rules.json): archived scenario-based L0–L4 method. Not the current assessment profile; no legacy score conversion. Use the [current assessment scope](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md).
 - [Synthetic tool-interface comparison](benchmark/agent-tool-design/README.md): reproducible controlled fixtures inspired by normal API wrapping, Anthropic tool-design recommendations and ARE operation contracts; includes explicit limitations on real LLM results.
 
 When adding a document, take the next unused ID under the right prefix and update this table and the reading order.
@@ -81,8 +81,8 @@ When adding a document, take the next unused ID under the right prefix and updat
 2. ARE-P02 Interface principles: what agent-facing interfaces look like
 3. ARE-R01 Concept distinctions: Tool Calling, MCP, Code Mode, A2A
 4. ARE-A01 Implementation checklist: how to work through P0–P8
-5. ARE-A02 Maturity model: how to judge the level reached and how far to expose
-6. ARE-T00 → T01–T10 Templates: what each stage delivers
+5. [Current scope and profiles](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md): what can be assessed, how to select evidence and distinguish evaluator modes
+6. ARE-T00 and applicable planning templates (T07/T10 historical; not current assessment contracts)
 7. ARE-R02 Industry landscape: which practices have outside corroboration
 
 Look up ARE-R03 Glossary whenever a term is unclear.
@@ -90,11 +90,11 @@ Look up ARE-R03 Glossary whenever a term is unclear.
 **Shortcuts by role**
 | Role | Reading path |
 | :--- | :--- |
-| Decision maker | ARE-P01 sections “Positioning and boundaries” and “Premise: value first” → ARE-A02 → ARE-T01 Value Card |
+| Decision maker | ARE-P01 sections “Positioning and boundaries” and “Premise: value first” → ARE-T01 Value Card → current scope |
 | Architect | ARE-P01 → ARE-P02 → ARE-R01 → ARE-R02 → ARE-R03 |
-| Implementation team | ARE-A01 → ARE-T00 and T01–T07 → ARE-A02 and ARE-T07 Maturity Assessment |
-| Governance / approver | ARE-P01 dimension four → ARE-A01 P4 → ARE-T04 → L3-A checks in ARE-A02 |
-| Architect / consultant (portfolio assessment) | ARE-P01 → ARE-A02 → ARE-T00 workspace layout → ARE-T08 → ARE-T01 → ARE-T07 → ARE-T09 |
+| Implementation team | ARE-A01 → applicable planning templates → assigned assessment profile |
+| Governance / approver | ARE-P01 dimension four → ARE-A01 P4 → ARE-T04 → adopter pilot and applicable product authorization criteria |
+| Architect / consultant (portfolio assessment) | ARE-P01 → current scope → T00/T08/T01 → assigned profile → T09 |
 | Referencing this repository from a project | ARE-A03 |
 
 ## Language policy

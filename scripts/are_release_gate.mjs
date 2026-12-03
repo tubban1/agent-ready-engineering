@@ -56,7 +56,9 @@ export function validatePublicationCorpus() {
   }
   const expectedHashes = {...lock.files,...shell.files};
   const existing = publicationPaths();
-  const expected = Object.keys(lock.files).sort();
+  const retired = ["public/benchmark/app.js","public/benchmark/index.html","public/benchmark/styles.css"];
+  if (retired.some(path => !Object.hasOwn(lock.files,path))) throw new Error("Unexpected retired portal baseline");
+  const expected = Object.keys(lock.files).filter(path=>!retired.includes(path)).sort();
   const unexpected = existing.filter(path => !expected.includes(path));
   const missing = expected.filter(path => !existing.includes(path));
   const changed = expected.filter(path => existing.includes(path) &&
@@ -74,7 +76,7 @@ export function validatePublicationCorpus() {
     throw new Error('Remote Desktop Commander public correction is missing');
   }
   console.log('ARE publication gate: PASS — ' + expected.length +
-    ' baseline paths pinned (5 active portal files separately pinned); no new/changed publicly released evidence.');
+    ' baseline paths pinned (5 active portal files separately pinned; 3 obsolete benchmark assets retired); no new/changed publicly released evidence.');
   return expected.length;
 }
 

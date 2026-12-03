@@ -4,6 +4,9 @@
 > The full definition of each check is in `../ARE-A02-agent-ready-maturity-model.md`; this form lists only IDs and short names.
 > Language: English (canonical). Chinese reading aid: `ARE-T07-maturity-assessment.zh.md`.
 
+
+> **Historical reference only / 历史参考：** Not an active assessment profile. New product assessments use the assigned current evidence profile at https://are.world2.co/mcp. Do not reuse historical verdicts.
+
 ## Basic information
 | Item | Content |
 | :--- | :--- |

@@ -1,5 +1,7 @@
 # ARE World2 domain migration — live evidence (2026-11-16)
 
+> **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
+
 ## Scope and identity
 
 - **New canonical endpoint:** https://are.world2.co/mcp

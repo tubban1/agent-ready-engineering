@@ -6,7 +6,7 @@
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const params=new URLSearchParams(location.search);
   let locale=params.get("lang")==="zh-CN"?"zh-CN":"en";
-  let rows=[],creatorReports=[],cohort=[],active=null,challenge=null,isPublic=false,portfolioState="connecting";
+  let rows=[],creatorReports=[],cohort=[],active=null,portfolioState="connecting";
   const en={};
   document.querySelectorAll("[data-i18n]").forEach(node=>{en[node.dataset.i18n]=node.textContent;});
   const t=(enText,zhText)=>locale==="zh-CN"?(zhText??enText):enText;
@@ -19,18 +19,9 @@
     directory_only:["Public directory metadata","公开目录元数据"],
     preliminary:["Preliminary","初步研究"],source_review:["Source review","源码复核"]
   };
-  const errors={
-    github_repository_not_supported_use_https_mcp_endpoint:["Enter a running HTTPS MCP endpoint, not a GitHub repository.","请填写正在运行的 HTTPS MCP Endpoint，而非 GitHub 仓库。"],
-    https_mcp_endpoint_required:["An HTTPS MCP endpoint is required.","请提供 HTTPS MCP Endpoint。"],
-    mcp_endpoint_unavailable_or_auth_required:["The service could not be discovered anonymously. Check availability, OAuth and MCP transport.","无法匿名发现工具；请检查服务、OAuth 和 MCP 传输方式。"],
-    invalid_request_schema:["Unsupported request format.","请求参数格式不支持。"],
-    rate_limit_exceeded:["Anonymous quota reached. Try again later.","匿名请求超出限额，请稍后重试。"],
-    owner_proof_required:["Valid owner token is required.","需要有效的所有者 Token。"]
-  };
   const message=(id,enText,zhText,isError=false)=>{
     const node=$(id);node.textContent=t(enText,zhText);node.classList.toggle("error",isError);
   };
-  const msgForError=s=>errors[s]?t(...errors[s]):String(s||t("Request failed","请求失败")).slice(0,120);
   function renderLiveStatus(){
     if(portfolioState==="ready")message("liveStatus","Live public records","公开记录 · 实时");
     else if(portfolioState==="error")message("liveStatus","Public directory unavailable","公开目录暂不可用",true);
@@ -63,7 +54,6 @@
     history.replaceState(null,"",u.pathname+u.search+u.hash);
     renderRows();renderCreators();renderMetrics();renderCohort();renderLiveStatus();
     if(active)renderReport(active,false);
-    $("publishBtn").textContent=isPublic?t("Withdraw publication","撤回公开"):t("Publish voluntarily","自愿公开");
     $("historyResults").textContent="";
   }
   async function getJSON(url,body){
@@ -178,7 +168,7 @@
       const id=esc(x.id),name=esc(x.display_name),count=esc(x.observed_tools??"?");
       return '<article class="panel"><h3>'+name+'</h3><p>'+esc(t("Creator-opted-in static report · observed tools: ","开发者自愿公开的静态报告 · 工具数："))+count+'</p>'+
         '<a class="minor-link" href="/evaluations/?report='+encodeURIComponent(id)+(locale==="zh-CN"?"&lang=zh-CN":"")+'">'+esc(t("View public preflight report","查看公开预检报告"))+'</a></article>';
-    }).join(""):'<article class="panel"><p>'+esc(t("No creator has opted into a public report yet.","目前没有开发者选择公开自评报告。"))+'</p></article>';
+    }).join(""):'<article class="panel"><p>'+esc(t("No historical creator reports are currently public.","目前没有公开的历史开发者报告。"))+'</p></article>';
   }
   function renderCohort(){
     $("cohortTable").innerHTML=cohort.length?'<table><thead><tr><th>'+esc(t("Observed entry","观察到的项目"))+'</th><th>'+esc(t("Tool count","工具数"))+'</th><th>'+esc(t("Source","来源"))+'</th></tr></thead><tbody>'+
@@ -201,7 +191,6 @@
   function renderReport(r,scroll=true){
     active=r;
     $("reportPanel").hidden=false;
-    $("claimPanel").hidden=Boolean(r.publicView);
     const existing=Boolean(r.existing);
     $("reportTitle").textContent=r.publicView?t("Creator-published preflight report","开发者公开预检报告"):
       existing?t("Existing endpoint entry","已有 Endpoint 记录"):t("Preflight observations","静态预检观察");
@@ -261,7 +250,7 @@
     $("topFixes").innerHTML=ranked.map((p,i)=>
       '<article><strong>'+(i+1)+'. '+esc(p.title)+'</strong><p>'+esc(p.detail)+'</p></article>').join("");
     $("targetId").textContent=t("Target: ","目标 ID：")+(r.target_id||"?")+(r.run_id?" · "+r.run_id:"");
-    $("claimBtn").disabled=Boolean(r.publicView);
+    $("archiveId").value=r.target_id||"";
     if(scroll)$("reportPanel").scrollIntoView({behavior:"smooth",block:"start"});
   }
   function assessmentPrompt(){
@@ -270,54 +259,22 @@
       "连接 ARE：https://are.world2.co/mcp。评估 "+name+"。调用 are_get_assessment_scope，选择对象、任务、版本、维度、授权执行方式及评估模式。读取 are_get_criteria，再调用 are_begin_assessment 创建私有产品评估。保留原生证据，校验后仅一次提交。不得声称认证或执行未授权副作用。");
   }
   async function submit(evt){evt.preventDefault();await copy(assessmentPrompt(),"submitStatus");}
-  async function startClaim(){
-    if(!active?.target_id)return message("claimStatus","Submit an endpoint first.","请先提交 Endpoint。",true);
-    try{
-      const result=await getJSON(SCORE_API+"/v2/claim/start",{target_id:active.target_id});
-      challenge=result.challenge;
-      $("challengeText").textContent=challenge;
-      $("claimChallenge").hidden=false;
-      message("claimStatus","Publish the challenge text on the MCP host, then verify within 30 minutes.","在 MCP 域名上发布挑战文本，30 分钟内完成验证。");
-    }catch(e){message("claimStatus",msgForError(e.message),msgForError(e.message),true);}
-  }
-  async function verifyClaim(){
-    if(!challenge||!active?.target_id)return;
-    try{
-      const result=await getJSON(SCORE_API+"/v2/claim/verify",{target_id:active.target_id,challenge});
-      $("ownerToken").value=result.owner_token;
-      $("claimChallenge").hidden=true;
-      message("claimStatus","Domain verified. Copy the owner token immediately; it is shown once.",
-        "域名验证通过。请立即复制并保管仅显示一次的 Owner Token。");
-    }catch(e){message("claimStatus",msgForError(e.message),msgForError(e.message),true);}
-  }
   async function owned(path,extra={}){
-    const token=$("ownerToken").value.trim();
-    if(!active?.target_id||!token)throw Error(t("Submit an endpoint and supply your owner token.","请先提交 Endpoint 并提供 Owner Token。"));
-    return getJSON(SCORE_API+path,{target_id:active.target_id,owner_token:token,...extra});
-  }
-  async function reassess(){
-    try{
-      const result=await owned("/v2/reassess");
-      renderReport(result);
-      message("claimStatus","New immutable run recorded. Not certified.","已保存新版本运行记录，但并非认证。");
-    }catch(e){message("claimStatus",msgForError(e.message),msgForError(e.message),true);}
+    const token=$("ownerToken").value.trim(),id=$("archiveId").value.trim();
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!token)throw Error(t("Supply an existing historical target ID and owner token.","请填写历史对象 ID 和已有 Owner Token。"));
+    return getJSON(SCORE_API+path,{target_id:id,owner_token:token,...extra});
   }
   async function publish(){
     try{
-      const r=await owned("/v2/publish",{public:!isPublic});
-      isPublic=Boolean(r.is_public);
-      $("publishBtn").textContent=isPublic?t("Withdraw publication","撤回公开"):t("Publish voluntarily","自愿公开");
-      message("claimStatus",isPublic?"Publication enabled.":"Public sharing withdrawn.",
-        isPublic?"已公开当前报告。":"已撤回公开。");
-      await loadCreators();
-    }catch(e){message("claimStatus",msgForError(e.message),msgForError(e.message),true);}
+      await owned("/v2/publish",{public:false});
+      message("claimStatus","Public sharing withdrawn.","已撤回公开。");
+      $("reportPanel").hidden=true;active=null;await loadCreators();
+    }catch(e){message("claimStatus",String(e.message),String(e.message),true);}
   }
   async function showHistory(){
     try{
       const result=await owned("/v2/history");
-      isPublic=Boolean(result.target?.is_public);
-      $("publishBtn").textContent=isPublic?t("Withdraw publication","撤回公开"):t("Publish voluntarily","自愿公开");
-      const runs=Array.isArray(result.runs)?result.runs:[];
+        const runs=Array.isArray(result.runs)?result.runs:[];
       const events=Array.isArray(result.events)?result.events:[];
       $("historyResults").innerHTML='<h4>'+esc(t("Private version history","私有评估历史"))+' ('+runs.length+')</h4>'+
         runs.slice(0,30).map(r=>'<article><b>'+esc(formatDate(r.created_at))+' · '+esc(r.status)+'</b><p>'+
@@ -326,16 +283,7 @@
         events.slice(0,40).map(e=>'<article><p>'+esc(e.event_type)+" · "+esc(formatDate(e.created_at))+'</p></article>').join("");
       message("claimStatus","History loaded. Only this owner token can retrieve private entries.",
         "已读取历史，仅有效所有者 Token 能获取私有记录。");
-    }catch(e){message("claimStatus",msgForError(e.message),msgForError(e.message),true);}
-  }
-  async function submitEvidence(){
-    try{
-      const e={check_id:$("evidenceId").value.trim().toUpperCase(),kind:$("evidenceType").value,
-        url:$("evidenceUrl").value.trim(),note:$("evidenceNote").value.trim()};
-      const result=await owned("/v2/evidence",{evidence:[e]});
-      message("claimStatus","Evidence recorded for independent review: "+result.event_id,
-        "证据已保存待独立复核："+result.event_id);
-    }catch(e){message("claimStatus",msgForError(e.message),msgForError(e.message),true);}
+    }catch(e){message("claimStatus",String(e.message),String(e.message),true);}
   }
   async function loadReport(id){
     try{
@@ -357,18 +305,9 @@
   $("searchInput").addEventListener("input",renderRows);
   $("statusFilter").addEventListener("change",renderRows);
   $("submitForm").addEventListener("submit",submit);
-  $("claimBtn").addEventListener("click",()=>{
-    $("claimPanel").hidden=false;
-    $("claimPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  });
-  $("startClaimBtn").addEventListener("click",startClaim);
-  $("verifyClaimBtn").addEventListener("click",verifyClaim);
-  $("retestBtn").addEventListener("click",reassess);
   $("publishBtn").addEventListener("click",publish);
   $("historyBtn").addEventListener("click",showHistory);
-  $("evidenceBtn").addEventListener("click",submitEvidence);
   $("closeDetail").addEventListener("click",()=>$("detailDialog").close());
-  $("copyOwnerBtn").addEventListener("click",()=>copy($("ownerToken").value,"claimStatus"));
   $("copyReportBtn").addEventListener("click",()=>copy(JSON.stringify({
     target_id:active?.target_id,evaluator_version:active?.evaluator_version,
     contract_components:active?.score_components,findings:active?.findings,

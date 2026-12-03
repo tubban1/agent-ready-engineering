@@ -1,5 +1,7 @@
 # ARE 评估到公开传播标准流程（S0–S13）
 
+> **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
+
 **版本**：1.3 / 2026-11-16　**性质**：可复用 SOP、内容标准、门禁；**部分已部署，平台发布仍需验证**。公开提示词以英文版为准；中文仅辅助阅读。
 **现有 ARE 标准**：`adoption/ARE-A02-agent-ready-maturity-model.md`、`conformance/README.md`、`adoption/templates/ARE-T05-eval-report.md`、`adoption/templates/ARE-T07-maturity-assessment.md`
 **本次实操案例**：[Solarstorm public read-only case](../cases/solarstorm-2026-11-16.md)

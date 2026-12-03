@@ -68,15 +68,12 @@ test("are_get_document pages long documents without losing text", async () => {
   assert.equal(text, full);
 });
 
-test("are_get_document returns a single section by slug", async () => {
-  const { data } = await call("are_get_document", { id: "ARE-A02", section: "l3-write-safe" });
-  assert.equal(data.section, "L3 Write-Safe");
-  assert.match(data.content, /^## L3 Write-Safe/);
-  assert.ok(!data.content.includes("## L4"));
-  const bad = await call("are_get_document", { id: "ARE-A02", section: "no-such-section" });
-  assert.equal(bad.data.error.code, "unknown_section");
+test("retired assessment documents are not active resources",async()=>{
+ for(const id of ["A02","T07","T10"]){
+  const result=await call("are_get_document",{id});assert.equal(result.isError,true);assert.equal(result.data.error.code,"retired_assessment_document");
+ }
+ const list=await call("are_list_documents",{});assert.ok(!list.data.documents.some((d:{id:string})=>["ARE-A02","ARE-T07","ARE-T10"].includes(d.id)));
 });
-
 test("Chinese requests return reading aids with version tracking", async () => {
   const { data } = await call("are_get_document", { id: "P01", lang: "zh" });
   assert.equal(data.lang, "zh");
@@ -106,8 +103,8 @@ test("profile catalogs return all product and adopter criteria without conflatio
  }
 });
 test("are_get_template gives the workspace path from the layout in ARE-T00", async () => {
-  const { data } = await call("are_get_template", { id: "T07" });
-  assert.equal(data.workspace_path, "scenarios/<scenario-slug>/ARE-T07-maturity-assessment-<date>.md");
+  const { data } = await call("are_get_template", { id: "T01" });
+  assert.match(data.workspace_path, /ARE-T01-value-card/);
   const layout = readRepoFile("adoption/templates/README.md");
   for (const path of Object.values(loadFramework().workspace_paths)) {
     assert.ok(layout.includes(path.split("/").at(-1)!), `${path} is in the ARE-T00 layout`);
@@ -119,7 +116,7 @@ test("resources list and read checks, documents and templates", async () => {
   const uris = resources.map((r) => r.uri);
   assert.ok(uris.includes("are://check/MCP-L3-A2"));
   assert.ok(uris.includes("are://doc/ARE-P01/en"));
-  assert.ok(uris.includes("are://template/ARE-T07/en"));
+  assert.ok(!uris.includes("are://template/ARE-T07/en"));
   const res = await client.readResource({ uri: "are://check/MCP-L3-A2" });
   const payload = JSON.parse((res.contents[0] as { text: string }).text);
   assert.equal(payload.criterion.id, "MCP-L3-A2");

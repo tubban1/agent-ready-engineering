@@ -106,3 +106,12 @@ test("Owner-only verification and scoring routes do not permit forged verificati
  assert.match(Q.PUBLIC_POOL,/quality_score>=75/);
  assert.doesNotMatch(Q.PUBLIC_POOL,/repository_match_evidence|creator_contact_evidence/);
 });
+
+test("internal administrator filtering and issuance require endpoint-bound public discovery",()=>{
+ for(const sql of [Q.FILTER,Q.ISSUE]){
+  assert.match(sql,/public_endpoint_probe->>'status'='VERIFIED'/);
+  assert.match(sql,/public_endpoint_probe->>'endpoint'/);
+ }
+ assert.match(Q.FILTER,/public_endpoint_probe->>'endpoint'=\$8/);
+ assert.match(Q.ISSUE,/public_endpoint_probe->>'endpoint'=p.runtime_endpoint/);
+});

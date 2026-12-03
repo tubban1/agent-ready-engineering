@@ -1,5 +1,7 @@
 # ARE S11 — Single Canonical Case Page & Link-Only Distribution (v2)
 
+> **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
+
 **Effective date:** 2026-11-16. **Owner:** ARE / World2. **Language:** English by default; Chinese is appropriate for ModelScope and Chinese-language communities.
 
 ## Decision

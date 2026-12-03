@@ -86,38 +86,19 @@
     <div id="reportFindings" class="finding-list"></div>
     <h4 data-i18n="topFixes">Three priorities to verify next</h4><div id="topFixes" class="finding-list"></div>
     <p class="field-help" data-i18n="legacyCaveat">Historical static components are not a security rating. Unknown effects remain UNKNOWN.</p>
-    <div class="actions"><button type="button" id="copyReportBtn" class="action secondary" data-i18n="copyReport">Copy evidence summary</button><button hidden type="button" id="claimBtn" class="action primary" data-i18n="claim">Verify ownership & improve</button></div>
+    <div class="actions"><button type="button" id="copyReportBtn" class="action secondary" data-i18n="copyReport">Copy evidence summary</button></div>
     <p class="message" id="targetId"></p>
   </div>
 
-  <div id="claimPanel" class="panel" hidden>
-    <h3 data-i18n="claimTitle">Creator claim, reassessment and publication</h3>
-    <p class="field-help" data-i18n="claimIntro">Control of the endpoint hostname must be proven before making changes to its assessment history. Publication is opt-in.</p>
-    <button id="startClaimBtn" type="button" class="action secondary" data-i18n="startClaim">Get domain verification challenge</button>
-    <div id="claimChallenge" hidden>
-      <p data-i18n="challengeExplain">Serve this exact text at /.well-known/are-verification.txt on the MCP host:</p><pre id="challengeText"></pre>
-      <button type="button" class="action primary" id="verifyClaimBtn" data-i18n="verifyClaim">Verify domain control</button>
-    </div>
-    <div id="ownerArea">
-      <label for="ownerToken" data-i18n="ownerToken">One-time owner token</label><input id="ownerToken" type="password" autocomplete="off" placeholder="Owner token">
-      <div class="actions">
-        <button type="button" id="copyOwnerBtn" class="action secondary" data-i18n="copyToken">Copy token</button>
-        <button type="button" id="retestBtn" class="action secondary" data-i18n="reassess">Reassess</button>
-        <button type="button" id="publishBtn" class="action secondary" data-i18n="publish">Publish voluntarily</button>
-        <button type="button" id="historyBtn" class="action secondary" data-i18n="history">Review history</button>
-      </div>
-      <h4 data-i18n="evidenceTitle">Supply additional evidence for review</h4>
-      <div class="formrow">
-        <label><span data-i18n="checkId">Check ID</span><input id="evidenceId" maxlength="20" placeholder="L2-X3"></label>
-        <label><span data-i18n="evidenceType">Evidence type</span><select id="evidenceType"><option value="documented" data-i18n="documented">Documented</option><option value="inspected" data-i18n="inspected">Inspected</option><option value="tested" data-i18n="tested">Tested</option><option value="self_reported" data-i18n="selfReported">Self-reported</option></select></label>
-      </div>
-      <label for="evidenceUrl" data-i18n="evidenceUrl">Public evidence URL</label><input id="evidenceUrl" type="url" placeholder="https://github.com/...">
-      <label for="evidenceNote" data-i18n="evidenceNote">Context / reproduction steps</label><textarea id="evidenceNote" rows="3" maxlength="600"></textarea>
-      <button type="button" id="evidenceBtn" class="action secondary" data-i18n="submitEvidence">Submit evidence for review</button>
-      <div id="historyResults" class="history-results" aria-live="polite"></div>
-    </div>
+  <details class="panel" id="archiveOwner">
+    <summary data-i18n="archiveOwnerTitle">Historical report owner access</summary>
+    <p class="field-help" data-i18n="archiveOwnerIntro">Existing owners only. Read historical records or withdraw public visibility. No new scoring or domain claims.</p>
+    <label for="archiveId" data-i18n="archiveId">Historical target ID</label><input id="archiveId" autocomplete="off" maxlength="36">
+    <label for="ownerToken" data-i18n="ownerToken">Existing owner token</label><input id="ownerToken" type="password" autocomplete="off">
+    <div class="actions"><button type="button" id="historyBtn" class="action secondary" data-i18n="history">Review history</button><button type="button" id="publishBtn" class="action secondary" data-i18n="withdrawArchive">Withdraw public visibility</button></div>
+    <div id="historyResults" class="history-results" aria-live="polite"></div>
     <p id="claimStatus" class="message" aria-live="polite" role="status"></p>
-  </div>
+  </details>
 </section>
 
 <section class="section" id="projects">
@@ -141,7 +122,7 @@
 </details>
 
 <section class="section" id="published">
-  <div class="section-head"><div><span class="eyebrow" data-i18n="stepThree">03 / CREATOR REPORTS</span><h2 data-i18n="creatorHeading">Creator-published preflight histories</h2><p data-i18n="creatorDesc">Only domain-verified creators can opt into publication. Unclaimed submissions are never listed here.</p></div></div>
+  <div class="section-head"><div><span class="eyebrow" data-i18n="stepThree">03 / CREATOR REPORTS</span><h2 data-i18n="creatorHeading">Historical creator reports</h2><p data-i18n="creatorDesc">Historical reports previously published by their verified owners. New publication is not available through this archive.</p></div></div>
   <div class="cards" id="publicList"><p data-i18n="loadingReports">Loading creator reports…</p></div>
 </section>
 

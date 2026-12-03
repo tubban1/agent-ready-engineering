@@ -1,4 +1,6 @@
 # Agent-Ready Engineering 标准交付物模板
+
+> **Assessment boundary / 评估边界:** T07 and T10 are historical research artifacts, not active assessment templates. Use the current scoped evidence profile for new assessments. Other planning templates remain advisory.
 > 文档编号：ARE-T00
 > 中文阅读版：不作为规范，与英文不一致时以英文为准｜对应英文版：`README.md` EN v0.8｜术语见 `ARE-R03` 术语表
 > v0.2｜2026-11-12｜配套：`../ARE-A01-agent-ready-implementation-checklist.zh.md`（P0–P8）、`../ARE-A02-agent-ready-maturity-model.zh.md`（L0–L4）

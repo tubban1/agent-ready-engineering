@@ -1,5 +1,7 @@
 # ARE Publication Runner v1 — reproducible case → developer value → safe public reach
 
+> **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
+
 **Status:** Implemented and tested on one bounded public-read-only Solarstorm case, 2026-11-16.
 **Canonical service:** https://are.world2.co/mcp
 **Process authority:** [ARE S0–S13 SOP](ARE-EVALUATION-PUBLICATION-SOP-v1.md)

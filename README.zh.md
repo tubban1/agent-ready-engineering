@@ -25,7 +25,7 @@
 | ARE-R02 | `references/ARE-R02-agent-ready-industry-landscape.zh.md` | 行业中 Agent-Ready 相关资料、来源可信度与已吸收的做法 |
 | ARE-R03 | `references/ARE-R03-glossary.md` | 中英术语表（英文为正式术语），唯一的中英对照文件 |
 | ARE-A01 | `adoption/ARE-A01-agent-ready-implementation-checklist.zh.md` | 实施 Checklist：P0 价值关卡 → P8 价值复盘，含验收标准 |
-| ARE-A02 | `adoption/ARE-A02-agent-ready-maturity-model.zh.md` | 成熟度分级：L0–L4，按场景评估 |
+| ARE-A02 | `adoption/ARE-A02-agent-ready-maturity-model.zh.md` | 历史成熟度研究模型（不是现行评估配置） |
 | ARE-A03 | `adoption/ARE-A03-project-reference.zh.md` | 在新 / 已有项目中低侵入引用本知识库 |
 | ARE-T00 | `adoption/templates/README.zh.md` | 模板总览与交付物之间的关系 |
 | ARE-T01 | `adoption/templates/ARE-T01-value-card.zh.md` | 价值卡片（P0） |
@@ -34,7 +34,7 @@
 | ARE-T04 | `adoption/templates/ARE-T04-authorization-matrix.zh.md` | 授权矩阵（P4） |
 | ARE-T05 | `adoption/templates/ARE-T05-eval-report.zh.md` | 评测报告（P5 / P7） |
 | ARE-T06 | `adoption/templates/ARE-T06-value-review.zh.md` | 价值复盘（P8） |
-| ARE-T07 | `adoption/templates/ARE-T07-maturity-assessment.zh.md` | 成熟度评估表 |
+| ARE-T07 | `adoption/templates/ARE-T07-maturity-assessment.zh.md` | 历史成熟度模板（不用于新评估） |
 | ARE-T08 | `adoption/templates/ARE-T08-scenario-screening.zh.md` | 场景筛选表（P0，多个候选场景） |
 | ARE-T09 | `adoption/templates/ARE-T09-portfolio-report.zh.md` | 组合报告与路线图（每轮评估） |
 | ARE-T10 | `adoption/templates/ARE-T10-operation-risk-profile.md` | 操作级风险画像与 N/A 范围验证 |
@@ -60,7 +60,7 @@ World2 管理的正式 ARE MCP：`https://are.world2.co/mcp`（Streamable HTTP�
 本地实现采用官方 MCP TypeScript SDK v2，同时兼容 `2026-07-28` 的新版无状态协议及旧版 `2025-*` 客户端（HTTP、stdio）。**源码通过不等于已部署，必须通过线上 `node mcp/conformance/probe.mjs https://are.world2.co/mcp` 核实。**
 
 - [MCP 官方协议一致性检查](conformance/README.md)：按版本检查一部分 MUST/SHOULD，不代表官方认证。
-- [ARE 自有工程成熟度](conformance/are-engineering.rules.json)：场景级 L0–L4，业务真实结果、授权、重试恢复与证据；通过 MCP 连接不能推导为 L3/L4。
+- [历史工程准则](conformance/are-engineering.rules.json)：仅保留原始 L0–L4 方法，不作为新评估配置。参见[当前评估范围](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md)。
 - [工具接口对照实验](benchmark/agent-tool-design/README.md)：同一合成业务任务对比三种工具设计，明确区分确定性脚本与真实模型测试。
 
 
@@ -72,8 +72,8 @@ World2 管理的正式 ARE MCP：`https://are.world2.co/mcp`（Streamable HTTP�
 2. ARE-P02 接口原则：面向 Agent 的接口长什么样
 3. ARE-R01 概念区别：分清 Tool Calling、MCP、Code Mode、A2A
 4. ARE-A01 实施 Checklist：按 P0–P8 怎么做
-5. ARE-A02 成熟度分级：怎么判断做到哪一级、能开放到什么程度
-6. ARE-T00 → T01–T09 模板：每个阶段交付什么
+5. [现行对象分类与评估配置](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md)：选择对象、准则、评估模式和证据
+6. ARE-T00 与适用的规划模板；T07/T10 为历史资料
 7. ARE-R02 行业参考：哪些做法有外部印证
 
 术语不确定时随时查 ARE-R03 术语表。
@@ -81,11 +81,11 @@ World2 管理的正式 ARE MCP：`https://are.world2.co/mcp`（Streamable HTTP�
 **按角色的捷径**
 | 角色 | 阅读路径 |
 | :--- | :--- |
-| 决策者 | ARE-P01 的“定位与边界”“前提：价值优先”两节 → ARE-A02 → ARE-T01 价值卡片 |
+| 决策者 | ARE-P01 的“定位与边界”“前提：价值优先”两节 → ARE-T01 价值卡片 → 当前评估范围 |
 | 架构师 | ARE-P01 → ARE-P02 → ARE-R01 → ARE-R02 → ARE-R03 |
-| 实施团队 | ARE-A01 → ARE-T00 与 T01–T07 → ARE-A02 与 ARE-T07 评估表 |
-| 治理 / 审批人 | ARE-P01 维度四 → ARE-A01 P4 → ARE-T04 → ARE-A02 中的 L3-A 检查项 |
-| 架构师 / 顾问（组合评估） | ARE-P01 → ARE-A02 → ARE-T00 工作区目录约定 → ARE-T08 → ARE-T01 → ARE-T07 → ARE-T09 |
+| 实施团队 | ARE-A01 → 适用规划模板 → 分配的评估配置 |
+| 治理 / 审批人 | ARE-P01 维度四 → ARE-A01 P4 → ARE-T04 → 采用方准则及适用的产品权限准则 |
+| 架构师 / 顾问（组合评估） | ARE-P01 → 当前评估范围 → T00/T08/T01 → 分配的评估配置 → T09 |
 | 在项目中引用本知识库 | ARE-A03 |
 
 ## 语言规则

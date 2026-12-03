@@ -1,4 +1,4 @@
-// Wires ARE knowledge, opt-in benchmark preflight and scoped private Task Token assessment tools.
+// Wires current scoped ARE evaluation profiles and planning knowledge.
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
@@ -16,7 +16,6 @@ import { listProductCriteria, getProductCriterion, PRODUCT_IDS, scopeCatalog, TA
 import type { Workspace } from "./workspace.js";
 import { PROMPTS, buildPrompt, type PromptName } from "./prompts.js";
 import { validateDeliverable } from "./checks.js";
-import { reviewRiskProfile } from "./risk-profile.js";
 import {registerTaskTools} from "./task-intake.js";
 
 export const SERVER_NAME = "are";
@@ -85,7 +84,7 @@ export function createServer(options: { workspace?: Workspace } = {}): McpServer
     {
       title: "Read an ARE document",
       description:
-        "Read one document by ID (e.g. ARE-P01, A02, T07). Without `section` it returns the document start plus a list of section slugs; pass `section` (slug or heading) to read only that part. Long content is paged: when `truncated` is true, call again with `cursor` = `next`.",
+        "Read a current planning or research document by ID (e.g. ARE-P01). Without `section` it returns the document start plus a list of section slugs; pass `section` (slug or heading) to read only that part. Long content is paged: when `truncated` is true, call again with `cursor` = `next`.",
       inputSchema: z.object({
               id: z.string().describe("Document ID such as ARE-P01 or P01"),
               lang,
@@ -168,15 +167,9 @@ export function createServer(options: { workspace?: Workspace } = {}): McpServer
     description:"Read-only checks for ARE planning and authorization documents in the authorized workspace. Retired T07 maturity scoring is rejected; use the assigned current assessment profile.",
     inputSchema:z.object({path:z.string().min(1).max(350)}),annotations:READ_ONLY
   },async({path})=>run(()=>{
-    if(/(?:^|\/)ARE-T07(?:-|\.)/.test(path))throw new KnowledgeError("retired_maturity_template","Use current profile and evidence contract.");
+    if(/(?:^|\/)ARE-T07(?:-|\.)/.test(ws.rel(ws.resolve(path,"file"))))throw new KnowledgeError("retired_maturity_template","Use current profile and evidence contract.");
     return validateDeliverable(ws,path);
   }));
-  if(ws)server.registerTool("are_review_operation_risk",{
-    title:"Review version-pinned operation risk profile",
-    description:"Inspect authorized workspace operation inventory; advisory only, no maturity scoring or authorization.",
-    inputSchema:z.object({path:z.string().min(1).max(350)}),annotations:READ_ONLY
-  },async({path})=>run(()=>reviewRiskProfile(ws,path)));
-
   const langArg = z.enum(["en", "zh"]).optional().describe("Language of the deliverable: en (default) or zh");
   const promptArgs: Record<PromptName, Record<string, z.ZodTypeAny>> = {
     are_screen_scenarios: {

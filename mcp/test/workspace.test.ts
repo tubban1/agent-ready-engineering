@@ -51,8 +51,8 @@ async function call(c: Client, name: string, args: Record<string, unknown>) {
 
 test("workspace tools appear only in local mode", async () => {
   const names = (await client.listTools()).tools.map((t) => t.name);
-  for(const t of ["are_validate_deliverable","are_review_operation_risk"])assert.ok(names.includes(t),t);
-  for(const t of ["are_validate_local_mcp_audit","are_assess_scenario","are_aggregate_portfolio","are_next_steps","are_evidence_request"])assert.ok(!names.includes(t),t);
+  for(const t of ["are_validate_deliverable"])assert.ok(names.includes(t),t);
+  for(const t of ["are_review_operation_risk","are_validate_local_mcp_audit","are_assess_scenario","are_aggregate_portfolio","are_next_steps","are_evidence_request"])assert.ok(!names.includes(t),t);
   const knowledgeOnly=await connect();
   const k=(await knowledgeOnly.listTools()).tools.map(t=>t.name);
   assert.ok(!k.includes("are_validate_deliverable"));

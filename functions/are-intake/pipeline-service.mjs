@@ -99,7 +99,7 @@ export async function ownerAction(path,req,sql,{repoVerify,refill}={}){
     !["LOW","MEDIUM","HIGH"].includes(d.risk_level)||
     typeof d.runtime_endpoint!=="string"||d.runtime_endpoint.length>400||
     (d.runtime_endpoint&&!/^https:\/\//.test(d.runtime_endpoint))||
-    (d.decision==="ELIGIBLE"&&!d.runtime_endpoint&&!d.reason.includes("[local-runner-verified]"))||
+    (d.decision==="ELIGIBLE"&&!d.runtime_endpoint)||
     !Number.isInteger(d.priority)||d.priority<0||d.priority>100)fail("invalid_pool_filter");
   const row=await sql(Q.FILTER,["ARE100-VALUE-20261115",d.repository_key,d.decision,d.reason,
     d.tool_count,d.auth_mode,d.risk_level,d.runtime_endpoint,d.priority]);
