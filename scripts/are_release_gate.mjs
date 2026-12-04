@@ -48,7 +48,7 @@ export function validatePublicationCorpus() {
   }
   // Active launcher code is versioned separately; historical evidence cannot be overridden.
   const shell = JSON.parse(readFileSync(join(ROOT, 'data/are-active-portal-lock.v1.json'), 'utf8'));
-  const branding = ['public/favicon.svg','public/favicon.ico'];
+  const branding = ['public/favicon.svg','public/favicon.ico','public/assets/brand/are_100.webp','public/evaluations/favicon.svg'];
   const allowed = [...branding,'public/index.html','public/evaluations/index.html','public/evaluations/app.js','public/evaluations/i18n.js','public/are-metadata.json'].sort();
   if (shell.schema !== 'are.active_portal.lock.v1' || shell.baseline_commit !== BASELINE_COMMIT ||
       JSON.stringify(Object.keys(shell.files || {}).sort()) !== JSON.stringify(allowed) ||
@@ -77,7 +77,7 @@ export function validatePublicationCorpus() {
     throw new Error('Remote Desktop Commander public correction is missing');
   }
   console.log('ARE publication gate: PASS — ' + expected.length +
-    ' baseline paths pinned (7 active portal files separately pinned; 3 obsolete benchmark assets retired); no new/changed publicly released evidence.');
+    ' baseline paths pinned (9 active portal files separately pinned; 3 obsolete benchmark assets retired); no new/changed publicly released evidence.');
   return expected.length;
 }
 
