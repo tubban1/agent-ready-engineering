@@ -27,7 +27,7 @@ function withFixture(fn) {
 test('clean pinned historical cases allow build', () => withFixture(root => {
   const result = run(root);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /38 historical case files pinned/);
+  assert.match(result.stdout, /35 baseline paths pinned/);
 }));
 
 test('new case page is blocked even if other evidence is intact', () => withFixture(root => {
@@ -77,4 +77,9 @@ test('historical lock cannot silently switch baseline commit', () => withFixture
   original.baseline_commit = 'fake';
   writeFileSync(path, JSON.stringify(original));
   assert.notEqual(run(root).status, 0);
+}));
+
+test('retired benchmark assets cannot reappear in deployment',()=>withFixture(root=>{
+ const dest=join(root,'public/benchmark/app.js');mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,'old scoring');
+ assert.notEqual(run(root).status,0);
 }));

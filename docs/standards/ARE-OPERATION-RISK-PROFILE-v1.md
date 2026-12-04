@@ -1,5 +1,7 @@
 # ARE Operation Risk & N/A Review (v1)
 
+> **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
+
 > Applied to ARE-A02@0.5; evidence-aware, **not** an authorization token or certification.
 
 ## Scope and intended architecture

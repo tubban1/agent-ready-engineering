@@ -42,7 +42,7 @@ test("Quality requires real public repository, source binding, freshness and act
  assert.equal(objectiveScreen({repo:{...active,pushed_at:"2020-01-01T00:00:00Z"},
   readme,endpoint:"https://public-service.example/mcp",observedTools:18,verified:true,contact:true}).eligible,false);
 });
-test("Automatic refill never invents a quality score: GitHub official docs and preobserved tool inventory",async()=>{
+test("Automatic refill requires independently probed MCP inventory",async()=>{
  const calls=[];
  const sql=async(query,args)=>{
   calls.push({query,args});
@@ -53,7 +53,7 @@ test("Automatic refill never invents a quality score: GitHub official docs and p
   if(query===SUPPLY_STATUS_SQL)return {last_finished_at:"2026-11-21T14:00:00Z"};
   throw Error("Unexpected SQL");
  };
- const result=await replenishQualifiedPool(sql,{fetchImpl:fakeFetch});
+ const result=await replenishQualifiedPool(sql,{fetchImpl:fakeFetch,probe:async endpoint=>{assert.equal(endpoint,"https://public-service.example/mcp");return {tools:Array.from({length:18},(_,i)=>({name:"tool"+i}))}}});
  assert.equal(result.qualified,1);
  assert.equal(result.errors,0);
  const saved=calls.find(c=>c.query===SUPPLY_SAVE_SQL);
@@ -63,7 +63,8 @@ test("Automatic refill never invents a quality score: GitHub official docs and p
  assert.equal(saved.args[8],"https://public-service.example/mcp");
  assert.equal(JSON.parse(saved.args[12]).rubric,"are.automated-source-signal.v1");
  assert.equal(JSON.parse(saved.args[12]).provisional,true);
- assert.match(SUPPLY_SAVE_SQL,/ON CONFLICT\(cohort_id,repository_key\) DO NOTHING/);
+ assert.match(SUPPLY_SAVE_SQL,/ON CONFLICT\(cohort_id,repository_key\) DO UPDATE/);
+ assert.equal(JSON.parse(saved.args[13]).status,"VERIFIED");
 });
 test("Rate limiter skips duplicate scans and empty inventory discovers new repos as unverified only",async()=>{
  let fetched=0;

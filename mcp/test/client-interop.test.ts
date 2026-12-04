@@ -22,8 +22,8 @@ test("P0 official SDK v2 client auto-detects 2026 era and calls a read-only tool
    assert.equal(client.getProtocolEra(),"modern");
    const list=await client.listTools();
    assert.ok(list.tools.some(x=>x.name==="are_get_check"));
-   const result=await client.callTool({name:"are_get_check",arguments:{id:"L3-A2"}});
-   assert.ok(result.content?.some(x=>x.type==="text"&&x.text.includes("L3-A2")));
+   const result=await client.callTool({name:"are_get_check",arguments:{id:"MCP-L3-A2"}});
+   assert.ok(result.content?.some(x=>x.type==="text"&&x.text.includes("MCP-L3-A2")));
  });
 });
 test("P0 official SDK v2 client modern-pinned mode connects",async()=>{

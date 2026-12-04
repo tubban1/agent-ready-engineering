@@ -1,6 +1,7 @@
 import {verifyRepositoryCandidate} from "./quality-screening.mjs";
+import {probeMcpTools} from "./public-discovery.mjs";
 // Periodically refill an evidence-qualified pool, not an arbitrary collection of demos.
-// GitHub is the only remote discovery host; no untrusted candidate URL is fetched.
+// GitHub source screening followed by bounded DNS-pinned public MCP discovery.
 export const SUPPLY_LEASE_SQL=[
  "UPDATE are_eval.private_pool_refill_control SET next_at=now()+interval '20 minutes',last_started_at=now()",
  "WHERE id=1 AND next_at<=now() RETURNING id,next_at"
@@ -10,23 +11,23 @@ export const SUPPLY_PICK_SQL=[
  "SELECT c.repository_key,c.display_name,c.observed_tool_count,c.tool_count,c.stage",
  "FROM are_eval.benchmark_study_candidates c LEFT JOIN are_eval.private_project_pool p",
  "ON p.cohort_id=c.cohort_id AND p.repository_key=c.repository_key",
- "WHERE c.cohort_id='ARE100-VALUE-20261115' AND p.repository_key IS NULL",
+ "WHERE c.cohort_id='ARE100-VALUE-20261115' AND (p.repository_key IS NULL OR (p.claimed_task_id IS NULL AND p.decision<>'EXCLUDED' AND p.runtime_endpoint LIKE 'https://%' AND (p.public_endpoint_probe IS NULL OR p.public_endpoint_probe->>'endpoint' IS DISTINCT FROM p.runtime_endpoint OR (p.public_endpoint_probe->>'status'<>'VERIFIED' AND p.updated_at<now()-interval '24 hours'))))",
  "ORDER BY (c.observed_tool_count>=3) DESC,c.observed_tool_count DESC,c.repository_key LIMIT 10) x"
 ].join(" ");
 export const SUPPLY_SAVE_SQL=[
  "WITH picked AS (SELECT c.repository_key FROM are_eval.benchmark_study_candidates c",
  "WHERE c.cohort_id='ARE100-VALUE-20261115' AND c.repository_key=$1",
  "AND NOT EXISTS (SELECT 1 FROM are_eval.private_project_pool p",
- "WHERE p.cohort_id=c.cohort_id AND p.repository_key=c.repository_key) FOR UPDATE),",
+ "WHERE p.cohort_id=c.cohort_id AND p.repository_key=c.repository_key AND (p.claimed_task_id IS NOT NULL OR p.decision='EXCLUDED')) FOR UPDATE),",
  "updated AS (UPDATE are_eval.benchmark_study_candidates c SET",
  "repository_match_verified=$2,creator_contact_verified=$3,",
  "repository_match_evidence=$4::jsonb,creator_contact_evidence=$5::jsonb",
  "FROM picked WHERE c.cohort_id='ARE100-VALUE-20261115' AND c.repository_key=picked.repository_key",
  "RETURNING c.repository_key),",
  "inserted AS (INSERT INTO are_eval.private_project_pool",
- "(cohort_id,repository_key,decision,reason,tool_count,auth_mode,risk_level,runtime_endpoint,priority,quality_score,quality_breakdown,quality_evidence)",
- "SELECT 'ARE100-VALUE-20261115',u.repository_key,$6,$7,$8,'UNKNOWN','LOW',$9,$10,$11,$12::jsonb,$13::jsonb",
- "FROM updated u ON CONFLICT(cohort_id,repository_key) DO NOTHING RETURNING repository_key,decision,quality_score)",
+ "(cohort_id,repository_key,decision,reason,tool_count,auth_mode,risk_level,runtime_endpoint,priority,quality_score,quality_breakdown,quality_evidence,public_endpoint_probe)",
+ "SELECT 'ARE100-VALUE-20261115',u.repository_key,$6,$7,$8,'UNKNOWN','LOW',$9,$10,$11,$12::jsonb,$13::jsonb,$14::jsonb",
+ "FROM updated u ON CONFLICT(cohort_id,repository_key) DO UPDATE SET decision=EXCLUDED.decision, reason=EXCLUDED.reason, tool_count=EXCLUDED.tool_count, runtime_endpoint=EXCLUDED.runtime_endpoint, priority=EXCLUDED.priority, quality_score=EXCLUDED.quality_score, quality_breakdown=EXCLUDED.quality_breakdown, quality_evidence=EXCLUDED.quality_evidence, public_endpoint_probe=EXCLUDED.public_endpoint_probe,updated_at=now() WHERE private_project_pool.claimed_task_id IS NULL AND private_project_pool.decision<>'EXCLUDED' RETURNING repository_key,decision,quality_score)",
  "SELECT COALESCE((SELECT row_to_json(inserted) FROM inserted),'null'::json)::text"
 ].join(" ");
 export const SUPPLY_IMPORT_SQL=[
@@ -113,7 +114,7 @@ export function objectiveScreen({repo,readme,endpoint,observedTools,verified,con
  return {eligible,score,breakdown,source_facts:{stars,forks,recent,license,observedTools,docs,
   declared_endpoint_verified:verified,public_contact:contact},endpoint};
 }
-async function screenOne(row,fetchImpl){
+async function screenOne(row,fetchImpl,probe){
  if(!repoName.test(row.repository_key))throw new Error("invalid_repository_key");
  const [owner,repo]=row.repository_key.split("/");
  const path="/repos/"+encodeURIComponent(owner)+"/"+encodeURIComponent(repo);
@@ -123,7 +124,7 @@ async function screenOne(row,fetchImpl){
  const readme=Buffer.from(String(readmeFile.content||"").replace(/\s/g,""),"base64").toString("utf8").slice(0,180000);
  const endpoints=documentedEndpoints(readme);
  if(!endpoints.length)return null;
- // Deliberately no POST to untrusted URLs. A published link is not deployment attestation.
+ // Bounded public TLS/DNS-pinned MCP discovery only, never business operations.
  const endpoint=endpoints[0].replace(/\/+$/,"");
  const memo={...meta};
  const cachedFetch=async url=>{
@@ -132,12 +133,18 @@ async function screenOne(row,fetchImpl){
   throw new Error("non_github_request_rejected");
  };
  const checked=await verifyRepositoryCandidate(row.repository_key,endpoint,cachedFetch);
- const observedTools=Number(row.observed_tool_count)||0;
+ let observation=null;
+ try {
+   const result=await probe(endpoint);
+   if(Array.isArray(result.tools)&&result.tools.length>0)
+     observation={status:"VERIFIED",endpoint,checked_at:new Date().toISOString(),tool_count:result.tools.length,method:"native_initialize_tools_list"};
+ } catch { observation=null; }
+ const observedTools=observation?.tool_count||0;
  const q=objectiveScreen({repo:meta,readme,endpoint,observedTools,
   verified:checked.repository_match_verified,contact:checked.creator_contact_verified});
- return {checked,q,endpoint,observedTools,metadata:meta,readme_url:readmeFile.html_url};
+ return {checked,q,endpoint,observedTools,observation,metadata:meta,readme_url:readmeFile.html_url};
 }
-export async function replenishQualifiedPool(sql,{fetchImpl=fetch}={}){
+export async function replenishQualifiedPool(sql,{fetchImpl=fetch,probe=probeMcpTools}={}){
  const lease=await sql(SUPPLY_LEASE_SQL);
  if(!lease)return {ok:true,skipped:"cooldown"};
  const saved={examined:0,qualified:0,held:0,imported:0,errors:0};
@@ -161,7 +168,7 @@ export async function replenishQualifiedPool(sql,{fetchImpl=fetch}={}){
     await sql(SUPPLY_ADVANCE_DISCOVERY_SQL);
    }catch{saved.errors++}
   }else{
-   const results=await Promise.allSettled(rows.map(row=>screenOne(row,fetchImpl)));
+   const results=await Promise.allSettled(rows.map(row=>screenOne(row,fetchImpl,probe)));
    for(let i=0;i<rows.length;i++){
     const row=rows[i],result=results[i];
     if(result.status!=="fulfilled"){saved.errors++;continue}
@@ -173,22 +180,22 @@ export async function replenishQualifiedPool(sql,{fetchImpl=fetch}={}){
       const r=await sql(SUPPLY_SAVE_SQL,[row.repository_key,false,false,
         JSON.stringify(marker),JSON.stringify(marker),"HOLD",reason,
         Number(row.observed_tool_count)||0,"",0,0,JSON.stringify({}),JSON.stringify({
-          rubric:"are.automated-source-signal.v1",provisional:true,notes:reason,urls:[]})]);
+          rubric:"are.automated-source-signal.v1",provisional:true,notes:reason,urls:[]}),null]);
       if(r)saved.held++;
       continue;
     }
-    const {checked,q,endpoint,readme_url}=evidence;
-    const decision=q.eligible?"ELIGIBLE":"HOLD";
+    const {checked,q,endpoint,readme_url,observation,observedTools}=evidence;
+    const decision=q.eligible&&observation?"ELIGIBLE":"HOLD";
     const note="Automated provisional source-screening only. GitHub source facts, documented use case and published endpoint were inspected. No live deployment provenance, business utility or authenticated tool behavior has been independently certified.";
     const record=await sql(SUPPLY_SAVE_SQL,[row.repository_key,checked.repository_match_verified,
      checked.creator_contact_verified,JSON.stringify(checked.repository_match_evidence),
      JSON.stringify(checked.creator_contact_evidence),decision,
      decision==="ELIGIBLE"?"Source-backed automated high-confidence candidate":"Awaiting independent observed tools or quality/source requirements",
-     Math.min(3000,Number(row.observed_tool_count)||0),endpoint,Math.min(100,q.score),
+     Math.min(3000,observedTools),endpoint,Math.min(100,q.score),
      q.score,JSON.stringify(q.breakdown),JSON.stringify({rubric:"are.automated-source-signal.v1",
       provisional:true,urls:[checked.repository_match_evidence.github_repository,readme_url].filter(Boolean),
-      notes:note,metrics:q.source_facts,scored_at:new Date().toISOString()})]);
-    if(record&&q.eligible)saved.qualified++;else saved.held++;
+      notes:note,metrics:q.source_facts,scored_at:new Date().toISOString()}),JSON.stringify(observation||{status:"NOT_VERIFIED",endpoint,checked_at:new Date().toISOString(),method:"native_initialize_tools_list"})]);
+    if(record&&decision==="ELIGIBLE")saved.qualified++;else saved.held++;
    }
   }
  }finally{await sql(SUPPLY_STATUS_SQL,[JSON.stringify(saved)])}

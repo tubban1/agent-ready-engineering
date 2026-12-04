@@ -20,9 +20,9 @@ function prompt(role,lang){
 }
 function checkRequired(content,label){
  for(const token of [
-   "ARE-A02@0.5","T10","N/A{scope=","reviewed_at=YYYY-MM-DD",
-   "PROVISIONAL","MATURITY_NOT_ESTABLISHED","--workspace","are_get_check",
-   "are_assess_scenario","✅","❌","➖","NOT_VERIFIED","inspected","documented"
+   "are_get_assessment_scope","MCP_V55","NATIVE_PILOT","ADOPTER",
+   "are_get_criteria","are_begin_assessment","are_get_evidence_contract",
+   "are_validate_assessment","are_submit_assessment","UNKNOWN","NOT_TESTED","BLOCKED_AUTH","NOT_APPLICABLE"
  ]){
    if(!content.includes(token))throw Error(label+": missing required "+token);
  }

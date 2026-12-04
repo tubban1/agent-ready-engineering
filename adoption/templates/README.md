@@ -1,4 +1,6 @@
 # Agent-Ready Engineering Standard Deliverable Templates
+
+> **Assessment boundary / 评估边界:** T07 and T10 are historical research artifacts, not active assessment templates. Use the current scoped evidence profile for new assessments. Other planning templates remain advisory.
 > Document ID: ARE-T00
 > v0.8 | 2026-11-16 | Related: `../ARE-A01-agent-ready-implementation-checklist.md` (P0–P8), `../ARE-A02-agent-ready-maturity-model.md` (L0–L4)
 > Language: English (canonical). Chinese reading aid: `README.zh.md`. Most templates also have a `.zh.md` reading aid; ARE-T10 has English instructions and bilingual risk guidance. Terms follow `../../references/ARE-R03-glossary.md`.

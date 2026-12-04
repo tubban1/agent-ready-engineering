@@ -1,6 +1,6 @@
 {
   "name": "are-mcp",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "description": "MCP server for the Agent-Ready Engineering framework: knowledge, local workspace checks and workflow prompts for consultants, engineers, governance and decision makers (stdio)",
   "type": "module",
@@ -13,8 +13,7 @@
     "dev": "tsx src/index.ts",
     "test": "node --import tsx --test test/*.test.ts conformance/*.test.mjs ../benchmark/agent-tool-design/runner.test.mjs",
     "protocol:probe": "node conformance/probe.mjs",
-    "typecheck": "tsc --noEmit",
-    "audit:local": "node dist/src/audit-gate-cli.js"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.4.0",

@@ -4,6 +4,9 @@
 > 模板 v0.1｜每个场景每次评估一份｜复制到项目目录后填写
 > 检查项的完整定义以 `../ARE-A02-agent-ready-maturity-model.zh.md` 为准；本表只列编号和简称。
 
+
+> **Historical reference only / 历史参考：** Not an active assessment profile. New product assessments use the assigned current evidence profile at https://are.world2.co/mcp. Do not reuse historical verdicts.
+
 ## 基本信息
 | 项 | 内容 |
 | :--- | :--- |

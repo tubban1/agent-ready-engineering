@@ -22,15 +22,15 @@ test("unified public portal defaults to English and supports complete Chinese UI
  assert.match(source("public/evaluations/app.js"),/window\.ARE_ZH/);
  assert.ok(source("public/evaluations/unified.css").includes("@media(max-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}"),"mobile shell must not expand to table intrinsic width");
 });
-test("unified UI retains all self-service operations and does not expose unpublished data",()=>{
+test("unified UI uses scoped assessment launcher and does not expose unpublished data",()=>{
  const html=source("public/evaluations/index.html");
  const js=source("public/evaluations/app.js");
  const ids=new Set([...html.matchAll(/id="([^"]+)"/g)].map(x=>x[1]));
  const requested=[...js.matchAll(/\$\("([^"]+)"\)/g)].map(x=>x[1]);
  assert.deepEqual([...new Set(requested)].filter(k=>!ids.has(k)),[],"JS must not use missing IDs");
- for(const path of ["/v2/submit","/v2/claim/start","/v2/claim/verify","/v2/reassess","/v2/publish","/v2/history","/v2/evidence","/v2/report"]){
-  assert.ok(js.includes(path),"missing preserved owner operation "+path);
- }
+ assert.doesNotMatch(js,/\/v2\/submit/);
+ assert.match(js,/are_begin_assessment/);
+ assert.match(js,/are_get_assessment_scope/);
  assert.match(js,/filter\(recordIsPublic\)/);
  assert.doesNotMatch(js,/evaluations\/seed\.json/);
  assert.equal(existsSync(resolve(root,"public/evaluations/seed.json")),false,"Remove unpublished local-research fallback from public deployment");

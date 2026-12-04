@@ -17,7 +17,7 @@ as `index.mjs` and deploy with runtime `nodejs24`.
 Source of truth schema: `migrations/001_are_evaluations.sql`.
 
 Known limitations: public data is not a substitute for complete ARE
-39-check assessments. Missing source evidence remains unknown, not pass.
+historical assessments. Missing source evidence remains unknown, not pass.
 Automated findings are preliminary. Historical local reports appear as
 source_review but are not accredited.
 

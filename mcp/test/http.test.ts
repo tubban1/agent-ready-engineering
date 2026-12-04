@@ -57,13 +57,13 @@ test("P0 legacy HTTP initializes on 2025-06-18 and 2025-11-25", async () => {
 test("P0 public HTTP exposes only public tools", async () => {
   const { result } = await rpc("tools/list");
   const names = result.tools.map((t: { name: string }) => t.name);
-  for (const name of ["are_search", "are_score_mcp", "are_local_mcp_audit_guide"]) assert.ok(names.includes(name));
+  for (const name of ["are_search", "are_begin_assessment", "are_assessment_guide", "are_get_assessment_scope"]) assert.ok(names.includes(name));
   for (const local of ["are_validate_deliverable", "are_validate_local_mcp_audit", "are_assess_scenario", "are_aggregate_portfolio"]) {
     assert.ok(!names.includes(local), `${local} must remain local-only`);
   }
 });
 test("P0 legacy tool call still works", async () => {
-  const { result } = await rpc("tools/call", { name: "are_get_check", arguments: { id: "L3-A2" } });
+  const { result } = await rpc("tools/call", { name: "are_get_check", arguments: { id: "MCP-L3-A2" } });
   assert.notEqual(result.isError, true);
   assert.match(result.content[0].text, /L3-A2/);
 });
@@ -84,9 +84,9 @@ test("P0 modern tools/list has required result and caching fields, stable order"
   assert.ok(a.tools.length >= 8);
 });
 test("P0 modern tool call returns structuredContent and resultType", async () => {
-  const {result} = await rpc("tools/call", {name:"are_get_check",arguments:{id:"L3-A2"}}, true);
+  const {result} = await rpc("tools/call", {name:"are_get_check",arguments:{id:"MCP-L3-A2"}}, true);
   assert.equal(result.resultType, "complete");
-  assert.equal(result.structuredContent.id, "L3-A2");
+  assert.equal(result.structuredContent.criterion.id, "MCP-L3-A2");
 });
 test("P0 modern resource and prompt listings advertise cache hints", async () => {
   for (const method of ["resources/list","prompts/list","resources/templates/list"]) {
@@ -97,7 +97,7 @@ test("P0 modern resource and prompt listings advertise cache hints", async () =>
   }
 });
 test("P0 modern header mismatch is fail-closed", async () => {
-  const res = await handleMcpRequest(request("tools/call", {name:"are_get_check",arguments:{id:"L3-A2"}}, 99, true, {"Mcp-Name":"wrong"}));
+  const res = await handleMcpRequest(request("tools/call", {name:"are_get_check",arguments:{id:"MCP-L3-A2"}}, 99, true, {"Mcp-Name":"wrong"}));
   assert.equal(res.status, 400);
   const data = await responsePayload(res);
   assert.equal(data.error.code, -32020);

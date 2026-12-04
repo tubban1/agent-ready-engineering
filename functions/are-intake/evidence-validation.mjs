@@ -1,5 +1,6 @@
 // ARE assessment preflight: deterministic, read-only and free of database writes.
 // Evidence here is assessor supplied, NOT externally attested by ARE.
+import {validateNativeAssessment} from "./native-assessment.mjs";
 import {createHash} from "node:crypto";
 import {validateV55,EVIDENCE_PROTOCOL,MAX_TRACE_CONTENT_BYTES} from "./evaluation-contract-v55.mjs";
 import {validateAuth} from "./authorization-service.mjs";
@@ -16,7 +17,7 @@ export function renderStructuredReport(data,metrics){
  const repo=safeInline(data.repository_key),commit=safeInline(data.report?.target?.source_revision);
  const counts=metrics.criteria,tools=metrics.tools;
  const lines=[
- "# ARE private independent evaluation — "+repo,
+ "# ARE private "+(data.report?.mode==="PROJECT_SELF"?"project self-assessment":"independent evaluation")+" — "+repo,
  "",
  "**Source:** `"+commit+"`   **Endpoint:** `"+safeInline(data.report?.target?.endpoint||"not verified")+"`",
  "**Verification:** Independent human review still required. No maturity certification, no public-release authorization.",
@@ -43,15 +44,27 @@ export function renderStructuredReport(data,metrics){
  lines.push("","**Evidence integrity:** attached references are checked for consistency; independent provenance and business truth require human inspection.");
  return lines.join("\n");
 }
-export function preflightAssessment(data,{assigneeId,organization,repositoryKey,expectedEndpoint="",authMode="UNKNOWN",sourceKind="GITHUB_REPOSITORY",taskId="",captures=[],authorization=null,baseValidate=null}={}){
+export function preflightAssessment(data,{assigneeId,organization,repositoryKey,expectedEndpoint="",authMode="UNKNOWN",sourceKind="GITHUB_REPOSITORY",taskId="",captures=[],authorization=null,baseValidate=null,manualPlan=null}={}){
+ if(manualPlan?.profile==="NATIVE_PILOT")return validateNativeAssessment(data,manualPlan,{assigneeId,organization,repositoryKey,baseValidate});
  const errors=[],warnings=[];const issue=(path,code,message,severity="error")=>(severity==="error"?errors:warnings).push({path,code,message});
  if(!data||typeof data!=="object"||Array.isArray(data))return {valid:false,errors:[{path:"$",code:"invalid_package",message:"Expected a JSON object"}],warnings:[],metrics:null,report_preview:null};
  if(data.repository_key!==repositoryKey)issue("repository_key","wrong_project","Assessment must use the assigned repository");
  if(data.report?.assessor?.id!==assigneeId)issue("report.assessor.id","wrong_assignee","Use task-assigned assessor identity");
  if(data.report?.assessor?.organization!==organization)issue("report.assessor.organization","wrong_organization","Use task-assigned assessor organization");
+ const manual=manualPlan?.source_kind==="MANUAL_TARGET"?manualPlan:null;
+ const target=data.report?.target||{};
+ if(manual){
+   if(manual.profile!=="MCP_V55"||data.report?.criteria_version!=="are.criteria.v5.4")issue("report.criteria_version","manual_profile_mismatch","Use assigned MCP profile");
+   for(const key of ["source_revision","observed_version","owner_organization","target_type","transport","observation_surface","task_scope"])
+     if(target[key]!==manual[key])issue("report.target."+key,"manual_target_scope_mismatch","Must match the assigned target snapshot");
+   if(canonical(target.dimensions)!==canonical(manual.dimensions)||target.source_kind!=="MANUAL_TARGET"||data.report?.mode!==manual.evaluator_mode||target.endpoint!==(manual.runtime_endpoint||""))
+     issue("report.target","manual_target_scope_mismatch","Target, evaluator mode and transport are immutable for this task");
+ }else{
+ if(target.observation_surface!==undefined)issue("report.target.observation_surface","unassigned_observation_surface","Only a manual assignment may define its observation surface");
  if(!(sourceKind==="OFFICIAL_PROVIDER" ? data.report?.target?.source_revision==="HOSTED_SOURCE_NOT_ATTESTED" : /^[0-9a-f]{40}$/.test(data.report?.target?.source_revision||"")))issue("report.target.source_revision","source_identity_invalid",sourceKind==="OFFICIAL_PROVIDER"?"Use explicit HOSTED_SOURCE_NOT_ATTESTED; never hash vendor documentation as deployed code":"Pin an actual 40-hex Git commit");
  if(!text(data.report?.target?.endpoint,8,400))issue("report.target.endpoint","endpoint_missing","Record observed MCP endpoint or STDIO source");
  if(expectedEndpoint&&data.report?.target?.endpoint!==expectedEndpoint)issue("report.target.endpoint","endpoint_changed","Endpoint differs from assigned snapshot; requires separate owner re-screening");
+ }
  if(!Array.isArray(data.report?.findings)||data.report.findings.length!==32)issue("report.findings","expected_32_criteria","Expected 32 versioned ARE checks");
  const seen=new Set(),findings=Array.isArray(data.report?.findings)?data.report.findings:[];
  for(let i=0;i<findings.length;i++){
@@ -101,7 +114,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
   if(!text(t?.goal,8,240))issue(path+".goal","goal_missing","Provide real end-to-end Agent goal");
   need(t?.trace_ref,"agent_task",path+".trace_ref");
   if(t?.status==="PASS"){need(t.oracle_ref,"oracle",path+".oracle_ref");if(t.oracle_verified!==true)issue(path+".oracle_verified","oracle_not_verified","Do not mark task successful without independent verification")}
-  if(t?.authorized===true&&["PASS","FAIL"].includes(t?.status)&&t.oracle_verified===true)verifiedTasks++;
+  if(data.report?.mode==="ARE_INDEPENDENT"&&t?.authorized===true&&["PASS","FAIL"].includes(t?.status)&&t.oracle_verified===true)verifiedTasks++;
  }
  if(data.source_binding?.verified!==true){
    if(!text(data.source_binding?.reason,8,500))
@@ -152,7 +165,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
    blocked:inventory.filter(x=>x?.status?.startsWith("BLOCKED")).length,agent_tasks:(data.agent_tasks||[]).length,verified_agent_tasks:verifiedTasks,
    artifacts:traces.length};
  let report_preview=renderStructuredReport(data,metrics);
- const normalized_summary="ARE independent assessment: "+metrics.criteria.PASS+" criteria PASS, "+metrics.criteria.FAIL+
+ const normalized_summary="ARE "+(data.report?.mode==="PROJECT_SELF"?"project self-assessment":"independent assessment")+": "+metrics.criteria.PASS+" criteria PASS, "+metrics.criteria.FAIL+
   " FAIL, "+metrics.criteria.NOT_APPLICABLE+" N/A, "+metrics.criteria.NOT_TESTED+" NOT_TESTED; "+
   metrics.tools.PASS+" tools PASS, "+metrics.tools.FAIL+" FAIL, "+metrics.blocked+" BLOCKED; "+verifiedTasks+" agent tasks independently verified.";
  if(text(data.summary,1,2000)&&(/\b100%\s*(?:PASS|通过)|all\s+32\s+pass|32\s*项.*全部通过/i).test(data.summary) &&
@@ -160,7 +173,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  if(Number.isFinite(data.test_metadata?.server_observed_minutes)&&
    data.test_metadata.minutes_used>data.test_metadata.server_observed_minutes+10)
    issue("test_metadata.minutes_used","elapsed_time_discrepancy","Reported elapsed time exceeds server observed task duration; investigate before approval","warning");
- const verified=validateV55(data,{expectedEndpoint,taskId,captures});
+ const verified=validateV55(data,{expectedEndpoint:manual?.observation_surface||expectedEndpoint,taskId,captures});
  errors.push(...verified.errors);warnings.push(...verified.warnings);
  metrics.semantic=verified.metrics;
  report_preview+="\n\n**Deployment provenance:** Endpoint "+verified.metrics.observed_provenance.endpoint+

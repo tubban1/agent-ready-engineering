@@ -1,0 +1,141 @@
+{
+  "schema": "are.target-scope.v1",
+  "status": "WORKING_TAXONOMY_NOT_CERTIFICATION",
+  "dimensions": [
+    "SOFTWARE",
+    "INTERFACE",
+    "DATA"
+  ],
+  "candidate_attributes": [
+    "DISCOVERABLE",
+    "UNDERSTANDABLE",
+    "EXECUTABLE",
+    "CONTROLLABLE",
+    "RECOVERABLE",
+    "VERIFIABLE"
+  ],
+  "cross_cutting": [
+    "RESOURCE_EFFICIENCY"
+  ],
+  "evaluator_modes": [
+    "PROJECT_SELF",
+    "ARE_INDEPENDENT"
+  ],
+  "tracks": [
+    "product",
+    "adopter"
+  ],
+  "targets": [
+    {
+      "id": "MCP_SERVER",
+      "primary_dimension": "INTERFACE",
+      "transports": [
+        "HTTP",
+        "SSE",
+        "STDIO",
+        "SOURCE_ONLY"
+      ],
+      "profile": "MCP_V55"
+    },
+    {
+      "id": "SOFTWARE",
+      "primary_dimension": "SOFTWARE",
+      "transports": [
+        "LOCAL",
+        "CLI",
+        "GUI",
+        "API",
+        "HTTP",
+        "SOURCE_ONLY",
+        "OTHER"
+      ],
+      "profile": "NATIVE_PILOT"
+    },
+    {
+      "id": "INTERFACE",
+      "primary_dimension": "INTERFACE",
+      "transports": [
+        "API",
+        "HTTP",
+        "CLI",
+        "GUI",
+        "SDK",
+        "SQL",
+        "STDIO",
+        "SSE",
+        "SOURCE_ONLY",
+        "OTHER"
+      ],
+      "profile": "NATIVE_PILOT"
+    },
+    {
+      "id": "DATA",
+      "primary_dimension": "DATA",
+      "transports": [
+        "LOCAL",
+        "API",
+        "HTTP",
+        "SQL",
+        "FILE",
+        "SOURCE_ONLY",
+        "OTHER",
+        "CLI",
+        "SDK"
+      ],
+      "profile": "NATIVE_PILOT"
+    },
+    {
+      "id": "IT_INFRASTRUCTURE",
+      "primary_dimension": "SOFTWARE",
+      "transports": [
+        "LOCAL",
+        "CLI",
+        "GUI",
+        "API",
+        "HTTP",
+        "SQL",
+        "SOURCE_ONLY",
+        "OTHER"
+      ],
+      "profile": "NATIVE_PILOT"
+    },
+    {
+      "id": "INTEGRATED_SYSTEM",
+      "primary_dimension": "SOFTWARE",
+      "transports": [
+        "LOCAL",
+        "CLI",
+        "GUI",
+        "API",
+        "HTTP",
+        "SDK",
+        "SQL",
+        "SOURCE_ONLY",
+        "OTHER"
+      ],
+      "profile": "NATIVE_PILOT"
+    },
+    {
+      "id": "BUSINESS_WORKFLOW",
+      "primary_dimension": "SOFTWARE",
+      "transports": [
+        "LOCAL",
+        "CLI",
+        "GUI",
+        "API",
+        "HTTP",
+        "SDK",
+        "SQL",
+        "SOURCE_ONLY",
+        "OTHER"
+      ],
+      "profile": "NATIVE_PILOT"
+    }
+  ],
+  "batch_policy": {
+    "target_type": "MCP_SERVER",
+    "transport": "HTTP_OR_SSE",
+    "requires_verified_public_discovery": true
+  },
+  "boundary": "Assess software-side readiness in a versioned task and authorization scope; agent capability is a separate experimental variable. MCP is a carrier, not a theoretical boundary. Adopter governance is a separate track."
+}

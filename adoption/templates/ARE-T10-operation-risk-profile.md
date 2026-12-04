@@ -2,6 +2,9 @@
 > Document ID: ARE-T10
 > v1.0 | ARE-A02@0.5 | English canonical. Chinese guidance: `../../docs/standards/ARE-OPERATION-RISK-PROFILE-v1.md`.
 
+
+> **Historical reference only / 历史参考：** Not an active assessment profile. New product assessments use the assigned current evidence profile at https://are.world2.co/mcp. Do not reuse historical verdicts.
+
 ## Purpose
 
 Create a machine-readable risk inventory for **every** observed MCP tool or business operation. It is an assessment aid, **not** an Agent permission or maturity certification.

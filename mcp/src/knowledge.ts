@@ -30,7 +30,8 @@ export class KnowledgeError extends Error {
 }
 
 const checks = loadChecks();
-const documents = loadDocuments();
+const retiredDocs=new Set(["ARE-A02","ARE-T07","ARE-T10"]);
+const documents = loadDocuments().filter(d=>!retiredDocs.has(d.id));
 const framework = loadFramework();
 const checkById = new Map(checks.map((c) => [c.id, c]));
 const docById = new Map(documents.map((d) => [d.id, d]));
@@ -59,6 +60,7 @@ function normalizeDocId(id: string): string {
 
 function requireDoc(id: string): DocumentEntry {
   const doc = docById.get(normalizeDocId(id));
+  if(retiredDocs.has(normalizeDocId(id)))throw new KnowledgeError("retired_assessment_document","Historical research only; use are_get_assessment_scope and are_get_criteria.");
   if (!doc) throw new KnowledgeError("unknown_id", `No document ${id}. Call are_list_documents for valid IDs.`);
   return doc;
 }
@@ -159,7 +161,7 @@ export function listDocuments(lang: Lang = "en") {
         zh_outdated: r ? r.zh_outdated : null,
       };
     }),
-    reading_order_note: "Main path: P01 → P02 → R01 → A01 → A02 → T00–T09 → R02. See README for role-based paths.",
+    reading_order_note: "Read are_get_assessment_scope and are_get_criteria for assessment. Planning documents: P01, P02, A01 and applicable planning templates. Historical A02/T07/T10 are not active criteria.",
   };
 }
 

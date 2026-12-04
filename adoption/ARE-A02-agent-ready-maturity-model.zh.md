@@ -4,6 +4,9 @@
 > v0.3｜2026-11-16｜状态：已有真实项目实测；等级与任务结果的统计相关性需单独证明；非行业正式认证
 > 配套：`ARE-A01-agent-ready-implementation-checklist.zh.md`（P0–P8）、`templates/`（交付物）、`templates/ARE-T07-maturity-assessment.zh.md`（评估表）、`templates/ARE-T08-scenario-screening.zh.md`（多个候选场景的筛选）、`templates/ARE-T09-portfolio-report.zh.md`（组合报告与路线图）
 
+
+> **Historical reference only / 历史参考：** Not an active assessment profile. New product assessments use the assigned current evidence profile at https://are.world2.co/mcp. Do not reuse historical verdicts.
+
 ## 用途
 - 帮助 MCP 服务维护者或企业了解**某个场景**的暂定等级、证据缺口，以及哪些修改能让 Agent 更可靠地完成真实任务。
 - 把“能不能开放给 Agent”变成可检查的门槛：只读开放、写入开放、规模化扩大分别对应不同等级。

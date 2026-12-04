@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10283a">
-<meta name="description" content="Evaluate MCP tools with evidence. Browse published research, run a safe preflight, and track independent verification.">
+<meta name="description" content="Evaluate software, interfaces, data and infrastructure with scoped evidence. Browse historical published research and start a private assessment.">
 <link rel="canonical" href="https://are.world2.co/evaluations/">
-<title>ARE Evaluations — Evidence-first MCP Reviews</title>
+<title>ARE Evaluations — Software-side Agent Readiness</title>
 <link rel="icon" href="/evaluations/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/evaluations/unified.css">
 <script defer src="/evaluations/i18n.js"></script>
@@ -19,7 +19,7 @@
   <p class="side-label" data-i18n="navigation">WORKSPACE</p>
   <nav aria-label="Main navigation">
     <a href="#overview" class="navlink"><span>◈</span><span data-i18n="overview">Overview</span></a>
-    <a href="#preflight" class="navlink"><span>⊕</span><span data-i18n="preflight">MCP preflight</span></a>
+    <a href="#preflight" class="navlink"><span>⊕</span><span data-i18n="preflight">Assessment entry</span></a>
     <a href="#projects" class="navlink"><span>▦</span><span data-i18n="projects">Public research</span></a>
     <a href="#published" class="navlink"><span>☷</span><span data-i18n="creators">Creator reports</span></a>
     <a href="#method" class="navlink"><span>◎</span><span data-i18n="method">Method & limits</span></a>
@@ -28,7 +28,7 @@
 </aside>
 <main id="overview">
 <header class="topbar">
-  <div class="crumb">ARE / <span data-i18n="workspace">MCP Evaluations</span></div>
+  <div class="crumb">ARE / <span data-i18n="workspace">ARE Evaluations</span></div>
   <div class="top-actions">
     <span class="status-pill" id="liveStatus" role="status" aria-live="polite" data-i18n="connecting">Connecting</span>
     <div class="lang-switch" role="group" aria-label="Language">
@@ -40,13 +40,13 @@
 <div class="content">
 <section class="hero">
   <span class="eyebrow" data-i18n="eyebrow">PUBLIC EVIDENCE WORKSPACE</span>
-  <h1 data-i18n="headline">Know what an MCP can do. Verify what actually works.</h1>
-  <p class="lead" data-i18n="lead">Explore research, run an authorized static preflight, and follow evidence-backed improvements. No unverified safety scores. No invented maturity ratings.</p>
+  <h1 data-i18n="headline">Assess what software, interfaces and data enable agents to do.</h1>
+  <p class="lead" data-i18n="lead">Explore historical research and start a private, version-pinned assessment. No unverified safety scores. No invented maturity ratings.</p>
   <div class="hero-actions">
-    <a class="action primary" href="#preflight" data-i18n="runPreflight">Run MCP preflight</a>
+    <a class="action primary" href="#preflight" data-i18n="runPreflight">Start assessment</a>
     <a class="action secondary" href="#projects" data-i18n="exploreCases">Explore public research</a>
   </div>
-  <div class="trust-line"><span>ARE-A02@0.5</span><span data-i18n="noCalls">Preflight does not call business tools</span><span data-i18n="unknown">Unverified ≠ Failed</span></div>
+  <div class="trust-line"><span>Versioned evaluation profiles</span><span data-i18n="noCalls">Registration does not execute target operations</span><span data-i18n="unknown">Unverified ≠ Failed</span></div>
 </section>
 <section class="metrics" aria-label="Public research overview">
   <article><span data-i18n="publicProjects">Public research entries</span><strong id="totalCount">—</strong><small data-i18n="publicProjectNote">Public GitHub metadata and approved cases only</small></article>
@@ -56,23 +56,23 @@
 </section>
 
 <section class="section" id="preflight">
-  <div class="section-head"><div><span class="eyebrow" data-i18n="stepOne">01 / SELF-SERVICE</span><h2 data-i18n="preflightTitle">Start with your MCP endpoint</h2><p data-i18n="preflightExplanation">We safely initialize the public HTTPS endpoint and inspect tools/list. No credentials, payments, writes or business tools/call.</p></div></div>
+  <div class="section-head"><div><span class="eyebrow" data-i18n="stepOne">01 / SELF-SERVICE</span><h2 data-i18n="preflightTitle">Start with your assessment target</h2><p data-i18n="preflightExplanation">Connect ARE MCP and copy a scoped assessment prompt. Local software, interfaces, data, infrastructure and MCP are eligible; no automatic target execution.</p></div></div>
   <div class="preflight-grid">
     <div class="panel">
       <form id="submitForm">
-        <label for="targetInput" data-i18n="endpointLabel">Public HTTPS MCP endpoint</label>
-        <input id="targetInput" type="url" required autocomplete="url" placeholder="https://example.com/mcp" maxlength="350" spellcheck="false">
-        <p class="field-help" data-i18n="publicAccessOnly">Anonymous publicly accessible MCP only. OAuth, local stdio and private-network targets need an authorized local evaluation route.</p>
-        <button class="action primary" type="submit" id="submitBtn" data-i18n="inspectNow">Inspect endpoint</button>
-        <button class="text-button" type="button" id="copyPromptBtn" data-i18n="copyPrompt">Copy Agent preflight prompt</button>
+        <label for="targetInput" data-i18n="endpointLabel">Target name or URL (optional)</label>
+        <input id="targetInput" type="text" autocomplete="off" placeholder="e.g. local inventory software" maxlength="350" spellcheck="false">
+        <p class="field-help" data-i18n="publicAccessOnly">No public endpoint required for local or source-only targets. Select the appropriate assessment profile inside your Agent host.</p>
+        <button class="action primary" type="submit" id="submitBtn" data-i18n="inspectNow">Copy assessment prompt</button>
+        <button class="text-button" type="button" id="copyPromptBtn" data-i18n="copyPrompt">Copy Agent assessment prompt</button>
         <p id="submitStatus" class="message" role="status" aria-live="polite"></p>
       </form>
     </div>
     <div class="panel notes">
       <h3 data-i18n="scopeTitle">What this tells you</h3>
-      <div class="scope-item"><strong data-i18n="scopeYes">Observed</strong><span data-i18n="scopeYesText">Tool schemas, declarations, discovery payload and possible contradictions</span></div>
+      <div class="scope-item"><strong data-i18n="scopeYes">Observed</strong><span data-i18n="scopeYesText">Scoped operation/data inventory, actual native evidence and independent reference</span></div>
       <div class="scope-item"><strong data-i18n="scopeMaybe">Unknown</strong><span data-i18n="scopeMaybeText">Actual permissions, runtime effects, Agent outcomes and recovery without authorized testing</span></div>
-      <div class="scope-item"><strong data-i18n="scopeNo">Not a certification</strong><span data-i18n="scopeNoText">L0–L4 requires a pinned T07/T10 and independently reviewed evidence</span></div>
+      <div class="scope-item"><strong data-i18n="scopeNo">Not a certification</strong><span data-i18n="scopeNoText">MCP and native pilot findings are evidence-scoped, not a universal maturity grade</span></div>
       <a class="minor-link" href="https://github.com/tubban1/agent-ready-engineering/blob/main/docs/prompts/SELF_EVALUATE_MCP.md" target="_blank" rel="noopener noreferrer" data-i18n="deepGuide">Deep evaluation guide</a>
     </div>
   </div>
@@ -86,38 +86,19 @@
     <div id="reportFindings" class="finding-list"></div>
     <h4 data-i18n="topFixes">Three priorities to verify next</h4><div id="topFixes" class="finding-list"></div>
     <p class="field-help" data-i18n="legacyCaveat">Historical static components are not a security rating. Unknown effects remain UNKNOWN.</p>
-    <div class="actions"><button type="button" id="copyReportBtn" class="action secondary" data-i18n="copyReport">Copy evidence summary</button><button type="button" id="claimBtn" class="action primary" data-i18n="claim">Verify ownership & improve</button></div>
+    <div class="actions"><button type="button" id="copyReportBtn" class="action secondary" data-i18n="copyReport">Copy evidence summary</button></div>
     <p class="message" id="targetId"></p>
   </div>
 
-  <div id="claimPanel" class="panel" hidden>
-    <h3 data-i18n="claimTitle">Creator claim, reassessment and publication</h3>
-    <p class="field-help" data-i18n="claimIntro">Control of the endpoint hostname must be proven before making changes to its assessment history. Publication is opt-in.</p>
-    <button id="startClaimBtn" type="button" class="action secondary" data-i18n="startClaim">Get domain verification challenge</button>
-    <div id="claimChallenge" hidden>
-      <p data-i18n="challengeExplain">Serve this exact text at /.well-known/are-verification.txt on the MCP host:</p><pre id="challengeText"></pre>
-      <button type="button" class="action primary" id="verifyClaimBtn" data-i18n="verifyClaim">Verify domain control</button>
-    </div>
-    <div id="ownerArea">
-      <label for="ownerToken" data-i18n="ownerToken">One-time owner token</label><input id="ownerToken" type="password" autocomplete="off" placeholder="Owner token">
-      <div class="actions">
-        <button type="button" id="copyOwnerBtn" class="action secondary" data-i18n="copyToken">Copy token</button>
-        <button type="button" id="retestBtn" class="action secondary" data-i18n="reassess">Reassess</button>
-        <button type="button" id="publishBtn" class="action secondary" data-i18n="publish">Publish voluntarily</button>
-        <button type="button" id="historyBtn" class="action secondary" data-i18n="history">Review history</button>
-      </div>
-      <h4 data-i18n="evidenceTitle">Supply additional evidence for review</h4>
-      <div class="formrow">
-        <label><span data-i18n="checkId">Check ID</span><input id="evidenceId" maxlength="20" placeholder="L2-X3"></label>
-        <label><span data-i18n="evidenceType">Evidence type</span><select id="evidenceType"><option value="documented" data-i18n="documented">Documented</option><option value="inspected" data-i18n="inspected">Inspected</option><option value="tested" data-i18n="tested">Tested</option><option value="self_reported" data-i18n="selfReported">Self-reported</option></select></label>
-      </div>
-      <label for="evidenceUrl" data-i18n="evidenceUrl">Public evidence URL</label><input id="evidenceUrl" type="url" placeholder="https://github.com/...">
-      <label for="evidenceNote" data-i18n="evidenceNote">Context / reproduction steps</label><textarea id="evidenceNote" rows="3" maxlength="600"></textarea>
-      <button type="button" id="evidenceBtn" class="action secondary" data-i18n="submitEvidence">Submit evidence for review</button>
-      <div id="historyResults" class="history-results" aria-live="polite"></div>
-    </div>
+  <details class="panel" id="archiveOwner">
+    <summary data-i18n="archiveOwnerTitle">Historical report owner access</summary>
+    <p class="field-help" data-i18n="archiveOwnerIntro">Existing owners only. Read historical records or withdraw public visibility. No new scoring or domain claims.</p>
+    <label for="archiveId" data-i18n="archiveId">Historical target ID</label><input id="archiveId" autocomplete="off" maxlength="36">
+    <label for="ownerToken" data-i18n="ownerToken">Existing owner token</label><input id="ownerToken" type="password" autocomplete="off">
+    <div class="actions"><button type="button" id="historyBtn" class="action secondary" data-i18n="history">Review history</button><button type="button" id="publishBtn" class="action secondary" data-i18n="withdrawArchive">Withdraw public visibility</button></div>
+    <div id="historyResults" class="history-results" aria-live="polite"></div>
     <p id="claimStatus" class="message" aria-live="polite" role="status"></p>
-  </div>
+  </details>
 </section>
 
 <section class="section" id="projects">
@@ -141,7 +122,7 @@
 </details>
 
 <section class="section" id="published">
-  <div class="section-head"><div><span class="eyebrow" data-i18n="stepThree">03 / CREATOR REPORTS</span><h2 data-i18n="creatorHeading">Creator-published preflight histories</h2><p data-i18n="creatorDesc">Only domain-verified creators can opt into publication. Unclaimed submissions are never listed here.</p></div></div>
+  <div class="section-head"><div><span class="eyebrow" data-i18n="stepThree">03 / CREATOR REPORTS</span><h2 data-i18n="creatorHeading">Historical creator reports</h2><p data-i18n="creatorDesc">Historical reports previously published by their verified owners. New publication is not available through this archive.</p></div></div>
   <div class="cards" id="publicList"><p data-i18n="loadingReports">Loading creator reports…</p></div>
 </section>
 
@@ -150,7 +131,7 @@
   <div class="cards three">
     <article class="panel"><h3 data-i18n="method1">Inspect the contract</h3><p data-i18n="method1Text">Safe anonymous initialize and tools/list can reveal a contract, not actual authorization or business outcomes.</p></article>
     <article class="panel"><h3 data-i18n="method2">Validate real tasks</h3><p data-i18n="method2Text">Authorized agents and independent oracles establish outcomes. A successful SDK call alone does not.</p></article>
-    <article class="panel"><h3 data-i18n="method3">Mark unknowns</h3><p data-i18n="method3Text">39 ARE checks need evidenced results, risk-aware N/A and a local --workspace validation gate.</p></article>
+    <article class="panel"><h3 data-i18n="method3">Mark unknowns</h3><p data-i18n="method3Text">Use the assigned profile: 32 MCP criteria, experimental native product criteria, or 23 adopter criteria. Missing evidence stays UNKNOWN.</p></article>
   </div>
   <p class="method-note" data-i18n="researchBoundary">Public GitHub directory entries are not official reviews. Internal batches and private source reviews are excluded from this public API. ARE is not an OpenAI or Anthropic certification service.</p>
 </section>

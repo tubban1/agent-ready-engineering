@@ -1,3 +1,6 @@
+import { assessScenario, aggregatePortfolio, evidenceRequestForScenario, validateDeliverable } from "../src/checks.js";
+import { nextSteps } from "../src/nextsteps.js";
+const historicalWorkspaces=new WeakMap<Client,Workspace>();
 // M3 tests: workspace checks through a real MCP client, against the fictional sample workspace.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -16,6 +19,7 @@ async function connect(workspace?: Workspace) {
   const client = new Client({ name: "are-test", version: "0.0.0" });
   const [c, s] = InMemoryTransport.createLinkedPair();
   await createServer({ workspace }).connect(s);
+  if(workspace)historicalWorkspaces.set(client,workspace);
   await client.connect(c);
   return client;
 }
@@ -32,6 +36,14 @@ after(async () => {
 });
 
 async function call(c: Client, name: string, args: Record<string, unknown>) {
+  const ws=historicalWorkspaces.get(c);
+  // Historical research fixtures only. These functions are not registered MCP tools.
+  if(ws&&(["are_assess_scenario","are_aggregate_portfolio","are_evidence_request","are_next_steps"].includes(name)||(name==="are_validate_deliverable"&&String(args.path).includes("ARE-T07")))){
+    try{
+      const data=name==="are_assess_scenario"?assessScenario(ws,String(args.scenario_path)):name==="are_aggregate_portfolio"?aggregatePortfolio(ws):name==="are_evidence_request"?evidenceRequestForScenario(ws,String(args.scenario_path),String(args.target_level)):name==="are_next_steps"?nextSteps(ws,String(args.scenario_path)):validateDeliverable(ws,String(args.path));
+      return {isError:false,data,text:JSON.stringify(data)};
+    }catch(e){return {isError:true,data:{error:{code:(e as {code?:string}).code}},text:String(e)};}
+  }
   const res = await c.callTool({ name, arguments: args });
   const text = (res.content as { text: string }[])[0]!.text;
   return { isError: Boolean(res.isError), text, data: JSON.parse(text) };
@@ -39,13 +51,12 @@ async function call(c: Client, name: string, args: Record<string, unknown>) {
 
 test("workspace tools appear only in local mode", async () => {
   const names = (await client.listTools()).tools.map((t) => t.name);
-  for (const t of ["are_validate_deliverable", "are_validate_local_mcp_audit", "are_review_operation_risk", "are_assess_scenario", "are_aggregate_portfolio", "are_next_steps"]) assert.ok(names.includes(t), t);
-  assert.equal(names.length, 26); // 15 existing + 11 scoped private task tools
-  const knowledgeOnly = await connect();
-  const k = (await knowledgeOnly.listTools()).tools.map((t) => t.name);
-  assert.equal(k.length, 20); // 9 public knowledge/scoring + 11 scoped task tools
-  const r = await call(knowledgeOnly, "are_evidence_request", { target_level: "L2", scenario_path: "scenarios/x" });
-  assert.equal(r.data.error.code, "local_mode_only");
+  for(const t of ["are_validate_deliverable"])assert.ok(names.includes(t),t);
+  for(const t of ["are_review_operation_risk","are_validate_local_mcp_audit","are_assess_scenario","are_aggregate_portfolio","are_next_steps","are_evidence_request"])assert.ok(!names.includes(t),t);
+  const knowledgeOnly=await connect();
+  const k=(await knowledgeOnly.listTools()).tools.map(t=>t.name);
+  assert.ok(!k.includes("are_validate_deliverable"));
+  await assert.rejects(knowledgeOnly.callTool({name:"are_assess_scenario",arguments:{scenario_path:"scenarios/x"}}));
   await knowledgeOnly.close();
 });
 

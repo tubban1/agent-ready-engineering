@@ -27,7 +27,7 @@ Every document has an English canonical file `<name>.md` and a Chinese reading a
 | ARE-R02 | `references/ARE-R02-agent-ready-industry-landscape.md` | Industry sources on Agent-Ready, source reliability and practices adopted |
 | ARE-R03 | `references/ARE-R03-glossary.md` | English–Chinese glossary (English terms are canonical); the only bilingual file |
 | ARE-A01 | `adoption/ARE-A01-agent-ready-implementation-checklist.md` | Implementation checklist: P0 Value Gate → P8 value review, with acceptance criteria |
-| ARE-A02 | `adoption/ARE-A02-agent-ready-maturity-model.md` | Maturity model: L0–L4, assessed per scenario |
+| ARE-A02 | `adoption/ARE-A02-agent-ready-maturity-model.md` | Historical maturity research model (not current assessment profile) |
 | ARE-A03 | `adoption/ARE-A03-project-reference.md` | Referencing this repository from new or existing projects with minimal intrusion |
 | ARE-T00 | `adoption/templates/README.md` | Template overview and how the deliverables connect |
 | ARE-T01 | `adoption/templates/ARE-T01-value-card.md` | Value Card (P0) |
@@ -36,16 +36,20 @@ Every document has an English canonical file `<name>.md` and a Chinese reading a
 | ARE-T04 | `adoption/templates/ARE-T04-authorization-matrix.md` | Authorization Matrix (P4) |
 | ARE-T05 | `adoption/templates/ARE-T05-eval-report.md` | Eval Report (P5 / P7) |
 | ARE-T06 | `adoption/templates/ARE-T06-value-review.md` | Value Review (P8) |
-| ARE-T07 | `adoption/templates/ARE-T07-maturity-assessment.md` | Maturity Assessment |
+| ARE-T07 | `adoption/templates/ARE-T07-maturity-assessment.md` | Historical maturity template (retired for new assessments) |
 | ARE-T08 | `adoption/templates/ARE-T08-scenario-screening.md` | Scenario Screening (P0, many candidates) |
 | ARE-T09 | `adoption/templates/ARE-T09-portfolio-report.md` | Portfolio Report and Roadmap (each assessment round) |
 | ARE-T10 | `adoption/templates/ARE-T10-operation-risk-profile.md` | Operation risk inventory, scoped N/A applicability and source evidence |
 | ARE-M01 | `media/ARE-M01-claude-video-brief-20261111.md` | Video brief (superseded, record only, Chinese only; not on the reading path) |
 
 Implementation: the MCP server is in `mcp/`; design, status and setup are in `mcp/DESIGN.md` (no ARE ID; it is an implementation component, not a framework document).
-For coding Agents auditing their own local **stdio** MCP, use the read-only `are_local_mcp_audit_guide({service,lang})` to obtain a value-first five-stage assessment plan. The new local-only `are_validate_local_mcp_audit` or standalone `mcp/dist/src/audit-gate-cli.js` checks audit evidence integrity and common false positives without uploads; this gate is not a certification. The coding Agent—not the remote ARE server—inspects the authorized workspace and executes safe local tests. There is no `run_id`, official 0–100 Benchmark score, registration or source upload. [Chinese self-audit guide](mcp/LOCAL_STDIO_SELF_AUDIT.zh.md).
+For local stdio MCP and other authorized targets, call `are_get_assessment_scope`, `are_assessment_guide`, and `are_begin_assessment`. The calling Agent collects original native evidence. No public endpoint is required for local or source-only targets. Read the assigned profile before evaluating.
 
-Public ARE knowledge endpoint (World2-managed canonical): `https://are.world2.co/mcp` (Streamable HTTP, no sign-in). Knowledge tools remain read-only. The separate opt-in `are_score_mcp({endpoint})` accepts **only a live, public HTTPS MCP Endpoint**, obtains its real `tools/list`, and saves a preliminary ARE Benchmark v2 score. There is **no GitHub-only, stdio, uploaded-manifest or offline-score registration**, nor a v1 API compatibility layer. A GitHub URL may still be provided later as source evidence. This is not L0–L4 certification and executes no third-party business tools. Workspace document checks via the separate local ARE stdio server do not register a Benchmark target and remain on the user's machine. See `functions/are-score/README.md`.
+Canonical ARE service: `https://are.world2.co/mcp`. Public catalog and profiles are token-free; private product assessments use a scoped one-time task token. Verified public HTTPS discovery is a separate policy for internal automatic MCP batch work, not a condition of general evaluation.
+
+### Current scope and evaluation profiles
+
+ARE assesses software-side agent readiness: software, interfaces and data, including IT infrastructure, integrated systems and execution workflows. MCP is a technical carrier. See [scope and native pilot](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md). The 32-rule MCP profile is current for MCP; the native profile is experimental and not empirically equivalent. The 23 adopter rules are a separate offline pilot. Agent capability is a distinct experimental variable. Historical case reports are immutable.
 
 ### Public evaluations, self-assessment and maintainer feedback
 
@@ -66,7 +70,7 @@ ARE now has a documented, evidence-scoped public case and reusable prompts. **Th
 The ARE MCP implementation uses the official TypeScript SDK v2 to support both **MCP 2026-07-28** (`server/discover`, per-request metadata, result types and list caching) and older **2025-era clients** over Streamable HTTP and stdio. **Verify deployed support with a live probe**: `node mcp/conformance/probe.mjs https://are.world2.co/mcp`. Source changes or local tests alone do not prove a live deployment.
 
 - [Official protocol conformance profile](conformance/README.md): a version-pinned subset of protocol MUST/SHOULD checks. It is **not** an official MCP conformance certification.
-- [ARE engineering readiness](conformance/are-engineering.rules.json): separate scenario-based L0–L4 checks from [ARE-A02](adoption/ARE-A02-agent-ready-maturity-model.md), based on business outcomes, recovery, authorization and evidence. A protocol PASS does not certify a business as L3/L4.
+- [Historical engineering rubric](conformance/are-engineering.rules.json): archived scenario-based L0–L4 method. Not the current assessment profile; no legacy score conversion. Use the [current assessment scope](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md).
 - [Synthetic tool-interface comparison](benchmark/agent-tool-design/README.md): reproducible controlled fixtures inspired by normal API wrapping, Anthropic tool-design recommendations and ARE operation contracts; includes explicit limitations on real LLM results.
 
 When adding a document, take the next unused ID under the right prefix and update this table and the reading order.
@@ -77,8 +81,8 @@ When adding a document, take the next unused ID under the right prefix and updat
 2. ARE-P02 Interface principles: what agent-facing interfaces look like
 3. ARE-R01 Concept distinctions: Tool Calling, MCP, Code Mode, A2A
 4. ARE-A01 Implementation checklist: how to work through P0–P8
-5. ARE-A02 Maturity model: how to judge the level reached and how far to expose
-6. ARE-T00 → T01–T10 Templates: what each stage delivers
+5. [Current scope and profiles](docs/standards/ARE-ASSESSMENT-SCOPE-v1.md): what can be assessed, how to select evidence and distinguish evaluator modes
+6. ARE-T00 and applicable planning templates (T07/T10 historical; not current assessment contracts)
 7. ARE-R02 Industry landscape: which practices have outside corroboration
 
 Look up ARE-R03 Glossary whenever a term is unclear.
@@ -86,11 +90,11 @@ Look up ARE-R03 Glossary whenever a term is unclear.
 **Shortcuts by role**
 | Role | Reading path |
 | :--- | :--- |
-| Decision maker | ARE-P01 sections “Positioning and boundaries” and “Premise: value first” → ARE-A02 → ARE-T01 Value Card |
+| Decision maker | ARE-P01 sections “Positioning and boundaries” and “Premise: value first” → ARE-T01 Value Card → current scope |
 | Architect | ARE-P01 → ARE-P02 → ARE-R01 → ARE-R02 → ARE-R03 |
-| Implementation team | ARE-A01 → ARE-T00 and T01–T07 → ARE-A02 and ARE-T07 Maturity Assessment |
-| Governance / approver | ARE-P01 dimension four → ARE-A01 P4 → ARE-T04 → L3-A checks in ARE-A02 |
-| Architect / consultant (portfolio assessment) | ARE-P01 → ARE-A02 → ARE-T00 workspace layout → ARE-T08 → ARE-T01 → ARE-T07 → ARE-T09 |
+| Implementation team | ARE-A01 → applicable planning templates → assigned assessment profile |
+| Governance / approver | ARE-P01 dimension four → ARE-A01 P4 → ARE-T04 → adopter pilot and applicable product authorization criteria |
+| Architect / consultant (portfolio assessment) | ARE-P01 → current scope → T00/T08/T01 → assigned profile → T09 |
 | Referencing this repository from a project | ARE-A03 |
 
 ## Language policy

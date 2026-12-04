@@ -310,7 +310,7 @@ function discoveryTools(refs,endpoint){
 }
 function factValue(name,data,refs,issue){
  const count=data.test_metadata?.discovered_tool_count;
- const discovery=discoveryTools(refs,data.report?.target?.endpoint);
+ const discovery=discoveryTools(refs,(data.report?.target?.observation_surface||data.report?.target?.endpoint));
  if(discovery && name==="tool_count" && discovery.tools.length!==count)
   issue("test_metadata.discovered_tool_count","tool_inventory_vs_raw_discovery_mismatch","Must count the real tools/list result, not a self-reported catalog size");
 
@@ -362,7 +362,7 @@ function factValue(name,data,refs,issue){
       !!doc?.document_ref&&typeof original?.body==="string"&&original.body.includes(toolName)&&
       Array.isArray(doc?.read_only_tools)&&doc.read_only_tools.includes(toolName)&&
       doc.tool_index.includes(toolName);
-    const actualRead=typeof toolName==="string"&&trace?.endpoint===data.report?.target?.endpoint&&
+    const actualRead=typeof toolName==="string"&&trace?.endpoint===(data.report?.target?.observation_surface||data.report?.target?.endpoint)&&
       !rawError(trace)&&discovery.tools.some(t=>t.name===toolName);
     if(!documented||!actualRead){
      issue("test_metadata.applicability_facts.has_read_tools","read_capability_needs_semantic_proof",
@@ -546,7 +546,7 @@ export function validateV55(data,{expectedEndpoint="",taskId="",captures=[]}={})
   issue("report.schema","assessment_v2_required","Use current assessment result schema v3 with the ARE criteria.v5.2 version");
  const refs=indexEvidence(data?.evidence_artifacts);
  const metadata=data?.test_metadata||{},findings=data?.report?.findings||[];
-  const endpoint=data?.report?.target?.endpoint||expectedEndpoint;
+  const endpoint=data?.report?.target?.observation_surface||data?.report?.target?.endpoint||expectedEndpoint;
  const attested=[],selfReported=[];
  for(const a of data?.evidence_artifacts||[]){
   if(a.kind==="trace"){

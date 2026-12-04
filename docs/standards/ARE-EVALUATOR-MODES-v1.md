@@ -1,4 +1,6 @@
 # ARE evaluator modes: project self-assessment and independent ARE assessment
+
+> **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
 > Pilot workflow, 2026-11-19. Not a new maturity standard, certification, or publication authorization.
 
 ## Why there are two axes
