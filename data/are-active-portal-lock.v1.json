@@ -2,12 +2,14 @@
   "schema": "are.active_portal.lock.v1",
   "baseline_commit": "b3ca13e013bda7c5fcdf36765cf3fb1f30f880d6",
   "files": {
-    "public/index.html": "b91e3a564c6b69204953440bb799e724f7fe80f7c8b1118bb3ab10cbc3528504",
-    "public/evaluations/index.html": "f1b9ff55b9973120186198b3da4c3c1895632747c5b604959ea7146ad0d0cb5d",
+    "public/index.html": "6c960d8fae05c39a6922450cfb1dcea69adb49024349b7280753c898d44d8b7a",
+    "public/evaluations/index.html": "879413bec87d880a57eafe385b2a2232664955cf358f0e0ea30d655904bae0cd",
     "public/evaluations/app.js": "0fcfd64cf6707fd9f89ca4a0f071397fe2919625212dcec884fac320c3895503",
     "public/evaluations/i18n.js": "5b46ef50141b4c6b0ca5493eb2b0fef2fc03e0fa606dac9713da610e3b743517",
     "public/are-metadata.json": "dc39cd956430794297247d0a69840b515c5e36ccd66baa4202234cad9605c851",
-    "public/favicon.svg": "ea435b9808de870f7969eca0e3e3006751206ad014006c6f14ac97457425b008",
-    "public/favicon.ico": "392f9d9efd0cae35fcd93dd270efe2cd3c15d15e8608dbdfb17cfd861d9d8983"
+    "public/favicon.svg": "cc24d1e6521dd2a0309e54246111861f0c5bd37a808d134bd0b09f7e01fd6771",
+    "public/favicon.ico": "bed418077f973860834f0b4f311a22cec0409412856ad3e0122c26efad874b74",
+    "public/assets/brand/are_100.webp": "8de78e282ee37c5516c58d0667ddf0c17ad3505dce6c066f34e5e4227dd9af46",
+    "public/evaluations/favicon.svg": "cc24d1e6521dd2a0309e54246111861f0c5bd37a808d134bd0b09f7e01fd6771"
   }
 }
