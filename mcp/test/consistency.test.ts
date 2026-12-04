@@ -29,10 +29,10 @@ test("checks.yaml: 39 unique checks with level and dimension matching the ID", (
 });
 
 const tables: { file: string; lang: "en" | "zh"; textCol: number; field: "check" | "short"; evidenceCol?: number }[] = [
-  { file: "adoption/ARE-A02-agent-ready-maturity-model.md", lang: "en", textCol: 1, field: "check", evidenceCol: 2 },
-  { file: "adoption/ARE-A02-agent-ready-maturity-model.zh.md", lang: "zh", textCol: 1, field: "check", evidenceCol: 2 },
-  { file: "adoption/templates/ARE-T07-maturity-assessment.md", lang: "en", textCol: 1, field: "short" },
-  { file: "adoption/templates/ARE-T07-maturity-assessment.zh.md", lang: "zh", textCol: 1, field: "short" },
+  { file: "archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.md", lang: "en", textCol: 1, field: "check", evidenceCol: 2 },
+  { file: "archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.zh.md", lang: "zh", textCol: 1, field: "check", evidenceCol: 2 },
+  { file: "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T07-maturity-assessment.md", lang: "en", textCol: 1, field: "short" },
+  { file: "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T07-maturity-assessment.zh.md", lang: "zh", textCol: 1, field: "short" },
 ];
 
 for (const t of tables) {

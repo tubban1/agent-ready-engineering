@@ -1,0 +1,406 @@
+{
+  "schema": "are.quality-criterion-map.v1",
+  "status": "EXPLORATORY_NOT_SCORING",
+  "profiles": {
+    "MCP_V55": {
+      "MCP-L1-V4": {
+        "attributes": [
+          "DISCOVERABLE",
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension V and observed metric complete_native_tool_inventory; requires independent review."
+      },
+      "MCP-L1-C1": {
+        "attributes": [
+          "UNDERSTANDABLE",
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric catch_all_operations_scoped; requires independent review."
+      },
+      "MCP-L2-C1": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric read_contracts_typed_and_semantic; requires independent review."
+      },
+      "MCP-L2-C2": {
+        "attributes": [
+          "UNDERSTANDABLE",
+          "RECOVERABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric errors_detected_and_correctly_recovered; requires independent review."
+      },
+      "MCP-L2-X1": {
+        "attributes": [
+          "RESOURCE_EFFICIENCY",
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension X and observed metric large_result_complete_bounded_retrieval; requires independent review."
+      },
+      "MCP-L2-X2": {
+        "attributes": [
+          "RESOURCE_EFFICIENCY"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension X and observed metric truncation_detectable_and_retrievable; requires independent review."
+      },
+      "MCP-L2-X3": {
+        "attributes": [
+          "RESOURCE_EFFICIENCY"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension X and observed metric context_control_observed_with_large_catalog; requires independent review."
+      },
+      "MCP-L2-X4": {
+        "attributes": [
+          "RESOURCE_EFFICIENCY"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension X and observed metric measured_default_read_context_cost; requires independent review."
+      },
+      "MCP-L2-A1": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension A and observed metric server_scoped_shortlived_revocable_credentials; requires independent review."
+      },
+      "MCP-L2-A2": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension A and observed metric source_and_trust_metadata_preserved; requires independent review."
+      },
+      "MCP-L2-I1": {
+        "attributes": [
+          "UNDERSTANDABLE",
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension I and observed metric declared_read_only_semantics_match_effects; requires independent review."
+      },
+      "MCP-L2-O1": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension O and observed metric read_audit_attribution_available; requires independent review."
+      },
+      "MCP-L2-O2": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension O and observed metric read_agent_task_independently_reproducible; requires independent review."
+      },
+      "MCP-L3-C1": {
+        "attributes": [
+          "UNDERSTANDABLE",
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric duplicate_effect_prevention_across_retries; requires independent review."
+      },
+      "MCP-L3-C2": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric concurrent_update_conflicts_safe; requires independent review."
+      },
+      "MCP-L3-C3": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric precommit_validation_or_preview; requires independent review."
+      },
+      "MCP-L3-C4": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension C and observed metric tested_write_contracts_pass; requires independent review."
+      },
+      "MCP-L3-S1": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension S and observed metric async_status_recoverable_after_disconnect; requires independent review."
+      },
+      "MCP-L3-S2": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension S and observed metric draft_expiry_isolation_cleanup; requires independent review."
+      },
+      "MCP-L3-S3": {
+        "attributes": [
+          "RECOVERABLE",
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension S and observed metric effects_compensable_or_irreversible_declared; requires independent review."
+      },
+      "MCP-L3-S4": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension S and observed metric missing_fields_actionable; requires independent review."
+      },
+      "MCP-L3-A2": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension A and observed metric server_rejects_agent_self_approved_finalization; requires independent review."
+      },
+      "MCP-L3-A3": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension A and observed metric credentials_not_exposed_to_model; requires independent review."
+      },
+      "MCP-L3-A4": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension A and observed metric server_limits_and_revocation_work; requires independent review."
+      },
+      "MCP-L3-O1": {
+        "attributes": [
+          "VERIFIABLE",
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension O and observed metric server_audit_bound_to_auth_evidence; requires independent review."
+      },
+      "MCP-L3-O2": {
+        "attributes": [
+          "VERIFIABLE",
+          "CONTROLLABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension O and observed metric authorized_fault_injection_passed; requires independent review."
+      },
+      "MCP-L4-O1": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension O and observed metric server_correlation_id_available; requires independent review."
+      },
+      "MCP-L4-O2": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension O and observed metric vendor_release_regression_gate_documented; requires independent review."
+      },
+      "MCP-L4-I1": {
+        "attributes": [
+          "UNDERSTANDABLE",
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension I and observed metric vendor_contract_version_or_release_provenance; requires independent review."
+      },
+      "MCP-L4-I2": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension I and observed metric same_operation_cross_ingress_equivalent; requires independent review."
+      },
+      "MCP-L4-R1": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension R and observed metric vendor_test_or_sandbox_access_available; requires independent review."
+      },
+      "MCP-L4-R4": {
+        "attributes": [
+          "VERIFIABLE",
+          "RECOVERABLE"
+        ],
+        "rationale": "Provisional semantic mapping from original dimension R and observed metric agent_guide_covers_tools_flows_errors; requires independent review."
+      }
+    },
+    "NATIVE_PILOT": {
+      "NATIVE-DISCOVERY": {
+        "attributes": [
+          "DISCOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute discoverable; outcome: Complete discoverable operation or data inventory"
+      },
+      "NATIVE-OPERATION_SCOPE": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Source native candidate attribute understandable; outcome: Bounded operation selection and unambiguous scope"
+      },
+      "NATIVE-INPUT_CONTRACT": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Source native candidate attribute understandable; outcome: Typed meaningful inputs, outputs, units and constraints"
+      },
+      "NATIVE-ERROR_RECOVERY": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Actionable errors and successful corrected retry"
+      },
+      "NATIVE-DATA_COMPLETENESS": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: Complete bounded retrieval against an independent expected collection"
+      },
+      "NATIVE-DATA_CONTINUATION": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Detect truncation and resume retrieval without missing or duplicate records"
+      },
+      "NATIVE-RESOURCE_CALLS": {
+        "attributes": [
+          "EXECUTABLE"
+        ],
+        "rationale": "Source native candidate attribute executable; outcome: Measure calls and latency for representative tasks"
+      },
+      "NATIVE-RESOURCE_CONTEXT": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Source native candidate attribute understandable; outcome: Measure consumed tokens or bytes and task outcome"
+      },
+      "NATIVE-ACCESS_CONTROL": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Scoped access and rejection of unauthorized actions"
+      },
+      "NATIVE-DATA_PROVENANCE": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: Preserve origin, timestamps, version, transformations and trust boundaries"
+      },
+      "NATIVE-READ_EFFECTS": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Read-only operation leaves protected state unchanged"
+      },
+      "NATIVE-DATA_ACCESS_AUDIT": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: Attributable access audit for sensitive data"
+      },
+      "NATIVE-DATA_CORRECTNESS": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: Representative values match an independent source or known fixture"
+      },
+      "NATIVE-RETRY_SAFETY": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Repeated operations do not duplicate intended effects"
+      },
+      "NATIVE-CONCURRENCY": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Concurrent updates avoid lost updates or report conflicts"
+      },
+      "NATIVE-PREVIEW": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Validate high-risk changes before commitment"
+      },
+      "NATIVE-WRITE_CONTRACT": {
+        "attributes": [
+          "EXECUTABLE"
+        ],
+        "rationale": "Source native candidate attribute executable; outcome: Authorized state change matches independent readback"
+      },
+      "NATIVE-ASYNC_RECOVERY": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Resume or inspect task status after disconnect"
+      },
+      "NATIVE-DRAFT_LIFECYCLE": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Draft isolation, expiry and cleanup"
+      },
+      "NATIVE-COMPENSATION": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Undo or irreversible effect is accurately described and controlled"
+      },
+      "NATIVE-MISSING_INPUT": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Missing inputs produce actionable feedback and correctable retry"
+      },
+      "NATIVE-FINAL_AUTHORIZATION": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Reject untrusted self-approval for protected external effects"
+      },
+      "NATIVE-CREDENTIAL_ISOLATION": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Secrets remain outside agent-visible evidence"
+      },
+      "NATIVE-LIMITS_REVOCATION": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Limits and revoked permissions actually stop protected operations"
+      },
+      "NATIVE-EFFECT_AUDIT": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: State change linked to actor, authorization and result"
+      },
+      "NATIVE-FAULT_RECOVERY": {
+        "attributes": [
+          "RECOVERABLE"
+        ],
+        "rationale": "Source native candidate attribute recoverable; outcome: Safe recovery from an authorized isolated failure"
+      },
+      "NATIVE-CORRELATION": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: Correlate representative steps across components"
+      },
+      "NATIVE-RELEASE_GATE": {
+        "attributes": [
+          "VERIFIABLE"
+        ],
+        "rationale": "Source native candidate attribute verifiable; outcome: Versioned repeatable regression evidence"
+      },
+      "NATIVE-VERSION_IDENTITY": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Source native candidate attribute understandable; outcome: Versioned contract, schema or data snapshot identity"
+      },
+      "NATIVE-INTEROPERABILITY": {
+        "attributes": [
+          "EXECUTABLE"
+        ],
+        "rationale": "Source native candidate attribute executable; outcome: Equivalent authorized behavior across supported interfaces"
+      },
+      "NATIVE-TEST_ISOLATION": {
+        "attributes": [
+          "CONTROLLABLE"
+        ],
+        "rationale": "Source native candidate attribute controllable; outcome: Testing is isolated from unintended real effects"
+      },
+      "NATIVE-GUIDANCE": {
+        "attributes": [
+          "UNDERSTANDABLE"
+        ],
+        "rationale": "Source native candidate attribute understandable; outcome: Documented operations, semantics, workflows and recovery"
+      }
+    }
+  },
+  "adopter": "Separate organizational track, not mapped as product quality."
+}

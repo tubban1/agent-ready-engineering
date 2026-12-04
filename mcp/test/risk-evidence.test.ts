@@ -134,8 +134,8 @@ test("historical T10 template is excluded from the current knowledge entry",()=>
 });
 test("A02 links live evidence instead of claiming no empirical work; Benchmark UI hides total",()=>{
  const root=resolve(import.meta.dirname||".","../..");
- const eng=readFileSync(join(root,"adoption/ARE-A02-agent-ready-maturity-model.md"),"utf8");
- const zh=readFileSync(join(root,"adoption/ARE-A02-agent-ready-maturity-model.zh.md"),"utf8");
+ const eng=readFileSync(join(root,"archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.md"),"utf8");
+ const zh=readFileSync(join(root,"archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.zh.md"),"utf8");
  assert.match(eng,/are\.world2\.co\/evaluations/);
  assert.match(zh,/are\.world2\.co\/benchmark/);
  assert.ok(!eng.includes("There is currently no data showing"));

@@ -1,0 +1,89 @@
+{
+  "schema": "are.specification.v1",
+  "framework_version": "0.20.0",
+  "status": "WORKING_DRAFT",
+  "documents": [
+    {
+      "id": "ARE-S01",
+      "path": "specification/01-foundations/ARE-S01-whitepaper.md",
+      "path_zh": "specification/01-foundations/ARE-S01-whitepaper.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "01-foundations"
+    },
+    {
+      "id": "ARE-S02",
+      "path": "specification/01-foundations/ARE-S02-foundations.md",
+      "path_zh": "specification/01-foundations/ARE-S02-foundations.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "01-foundations"
+    },
+    {
+      "id": "ARE-S03",
+      "path": "specification/01-foundations/ARE-S03-scope.md",
+      "path_zh": "specification/01-foundations/ARE-S03-scope.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "01-foundations"
+    },
+    {
+      "id": "ARE-S04",
+      "path": "specification/02-quality-model/ARE-S04-quality-model.md",
+      "path_zh": "specification/02-quality-model/ARE-S04-quality-model.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "02-quality-model"
+    },
+    {
+      "id": "ARE-S05",
+      "path": "specification/03-assessment/ARE-S05-methodology.md",
+      "path_zh": "specification/03-assessment/ARE-S05-methodology.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "03-assessment"
+    },
+    {
+      "id": "ARE-S06",
+      "path": "specification/01-foundations/ARE-S06-assumptions-limitations.md",
+      "path_zh": "specification/01-foundations/ARE-S06-assumptions-limitations.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "01-foundations"
+    },
+    {
+      "id": "ARE-S07",
+      "path": "specification/03-assessment/ARE-S07-empirical-validation.md",
+      "path_zh": "specification/03-assessment/ARE-S07-empirical-validation.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "03-assessment"
+    },
+    {
+      "id": "ARE-S08",
+      "path": "specification/04-engineering/ARE-S08-engineering-guidelines.md",
+      "path_zh": "specification/04-engineering/ARE-S08-engineering-guidelines.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "04-engineering"
+    },
+    {
+      "id": "ARE-S09",
+      "path": "specification/03-assessment/ARE-S09-iso-mapping.md",
+      "path_zh": "specification/03-assessment/ARE-S09-iso-mapping.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "03-assessment"
+    },
+    {
+      "id": "ARE-S10",
+      "path": "specification/05-governance/ARE-S10-specification-governance.md",
+      "path_zh": "specification/05-governance/ARE-S10-specification-governance.zh.md",
+      "version": "0.1.0",
+      "status": "WORKING_DRAFT",
+      "layer": "05-governance"
+    }
+  ],
+  "archive_manifest": "archive/2026-12-04/pre-0.20.0/manifest.json",
+  "profile_scope": "data/are-target-scope.v1.json"
+}

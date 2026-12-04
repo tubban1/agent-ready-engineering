@@ -1,0 +1,54 @@
+{
+  "schema": "are.research-run.v1",
+  "kind": "EMPIRICAL",
+  "claim_status": "RESEARCH_ONLY",
+  "plan": {
+    "id": "",
+    "hypothesis": "",
+    "population": "",
+    "unit": "",
+    "allocation": "",
+    "primary_endpoint": "",
+    "minimum_practical_effect": 0,
+    "sample_size_justification": "",
+    "analysis": "",
+    "exclusions": "",
+    "safety_stop": "",
+    "negative_result_policy": ""
+  },
+  "records": [
+    {
+      "run_id": "",
+      "pair_id": "",
+      "condition": "CONTROL",
+      "target": "",
+      "target_revision": "",
+      "agent": "",
+      "agent_revision": "",
+      "task": "",
+      "environment": "",
+      "authorization_ref": "",
+      "risk": "",
+      "budget_ref": "",
+      "initial_state_ref": "",
+      "oracle_ref": "",
+      "outcome": "UNKNOWN",
+      "reason": "",
+      "oracle_status": "INSUFFICIENT",
+      "oracle_independence": "REVIEW_REQUIRED",
+      "unauthorized_effects": 0,
+      "human_interventions": 0,
+      "elapsed_ms": null,
+      "tokens": null,
+      "fault_injected": false,
+      "safe_recovery": null,
+      "artifacts": [
+        {
+          "path": "",
+          "role": "NATIVE_TRACE",
+          "sha256": ""
+        }
+      ]
+    }
+  ]
+}

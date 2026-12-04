@@ -1,7 +1,7 @@
 {
   "schema": "are.engineering-evidence.v1",
   "frameworkVersion": "0.18.0",
-  "source":"adoption/ARE-A02-agent-ready-maturity-model.md",
+  "source":"archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.md",
   "normativeStatus":"ARE project-defined engineering recommendations, NOT MCP protocol MUSTs",
   "unitOfAssessment":"one business scenario with independently checkable outcome",
   "levels":["L0","L1","L2","L3","L4"],

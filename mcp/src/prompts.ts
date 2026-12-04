@@ -189,7 +189,7 @@ export const PROMPTS: { name: PromptName; title: string; description: string }[]
   {
     name: "are_quick_triage",
     title: "Quick triage of a service (implementation)",
-    description: "Preliminary, code-based look at where a service probably falls short of L2/L3. Not an assessment.",
+    description: "Preliminary, code-based look at where a service probably has task-scoped gaps. Not an assessment.",
   },
   {
     name: "are_capability_inventory",

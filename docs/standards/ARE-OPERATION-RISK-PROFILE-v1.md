@@ -1,5 +1,7 @@
 # ARE Operation Risk & N/A Review (v1)
 
+> Historical research only; not an active assessment profile.
+
 > **Historical reference / 历史参考:** This document describes a previous method or migration. It does not authorize new assessments or new publication. Use the current scope and assigned evidence profile; new public releases require a separately validated release process.
 
 > Applied to ARE-A02@0.5; evidence-aware, **not** an authorization token or certification.
@@ -8,7 +10,7 @@
 
 Harnesses plan and choose tools. MCP connectors expose capabilities. Service runtimes own the actual effects. Risk is assessed **per operation**, then aggregated for applicable ARE checks; it is not a single four-level scale. A read that exposes private health data may be higher impact than a reversible write; a privileged shell command can be high impact without payment.
 
-Use the local JSON template [ARE-T10-operation-risk-profile.json](../../adoption/templates/ARE-T10-operation-risk-profile.json). Replace **all** example values with real source revisions, tool names, inspected evidence and a reviewer. The profile must cover the complete discovered tool inventory, not a favorable subset.
+Use the local JSON template [ARE-T10-operation-risk-profile.json](../../archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T10-operation-risk-profile.json). Replace **all** example values with real source revisions, tool names, inspected evidence and a reviewer. The profile must cover the complete discovered tool inventory, not a favorable subset.
 
 Fields for each operation: `id`, `read` (`none/public/private/sensitive`), `write` (`none/reversible/irreversible`), `external_effect`, `privileged_execution`, `financial`, `long_running`, `draft_state`, `annotations`, `evidence`, `evidence_type`. The overall `operation_count` and `tool_catalog_count` must match the actual inventory, with no duplicate tools. Pin `source_revision`, `standard_version` and `reviewed_by` / `reviewed_at`.
 

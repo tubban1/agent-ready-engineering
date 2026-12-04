@@ -1,0 +1,167 @@
+{
+  "schema": "are.archive.v1",
+  "base_commit": "9c30be99adde428293fa9cca554877335468835d",
+  "entries": [
+    {
+      "original": "adoption/ARE-A02-agent-ready-maturity-model.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.md",
+      "sha256": "c7e4bf33ebd310f82dc01210d47f542991f0f84cc09339f299cd5b65c125597d",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "adoption/ARE-A02-agent-ready-maturity-model.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/ARE-A02-agent-ready-maturity-model.zh.md",
+      "sha256": "f80f0dd91ecf379fa00f3aff07b245e6722785339be954f05104a8e314e6d8b1",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "adoption/templates/ARE-T07-maturity-assessment.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T07-maturity-assessment.md",
+      "sha256": "03924494998da13981493828b1ef761791093952951fb3980859c263712a498c",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "adoption/templates/ARE-T07-maturity-assessment.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T07-maturity-assessment.zh.md",
+      "sha256": "34add093a10e4dd7712503aaa12f7a2eb2f3d69abc2338ed09e57e46bba3339f",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "adoption/templates/ARE-T10-operation-risk-profile.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T10-operation-risk-profile.md",
+      "sha256": "825227f79a44222117df3f6f34307c942892331ad688906d98031ec043b74893",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "adoption/templates/ARE-T10-operation-risk-profile.json",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T10-operation-risk-profile.json",
+      "sha256": "7872ec0f66cce86a5dfa1887699a7c3e9983c2f1b937df3b8d8712290f5f1832",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "media/ARE-M01-claude-video-brief-20261111.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/media/ARE-M01-claude-video-brief-20261111.md",
+      "sha256": "ef52e581a69f6d2789934b82a450e0a7533605f766a3e74317dd3b771f259562",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "docs/standards/ARE-A02-v05-CLAUDE-REVIEW-20261116.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/docs/standards/ARE-A02-v05-CLAUDE-REVIEW-20261116.md",
+      "sha256": "312be69e3c67bd472c1520755c59f2df3f1fc070309c26eb7efe29a64ec1ea1c",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "docs/standards/ARE-DUAL-TRACK-MIGRATION-DRAFT-20261118.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/docs/standards/ARE-DUAL-TRACK-MIGRATION-DRAFT-20261118.md",
+      "sha256": "25ba89cef3f2f6eccec15fef715b308cc1487d450552e632becf1a297acce79c",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "retired"
+    },
+    {
+      "original": "README.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/README.md",
+      "sha256": "3bafe123fd2a683e84c363a065d711efa5cb901420a38ae454ba033df193e945",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "README.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/README.zh.md",
+      "sha256": "565e7f789c84163810f7dca0791c6fb3de58217506f94cb9ccc73c6a4846ef2c",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "principles/ARE-P01-agent-ready-architecture.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/principles/ARE-P01-agent-ready-architecture.md",
+      "sha256": "a09877d477606bed21e2a4d5dc18503bb53e1923b69277d04497043acca69ef5",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "principles/ARE-P01-agent-ready-architecture.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/principles/ARE-P01-agent-ready-architecture.zh.md",
+      "sha256": "755c77471604b61996969d4043865e7d9ee5e101fa6df6ee2e340b2d0ce05458",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "principles/ARE-P02-agent-native-interface-design.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/principles/ARE-P02-agent-native-interface-design.md",
+      "sha256": "8d2f35f7f5eddb7029f6e2ad598e8a78e713c58d211fca20b2f7d358ecf87915",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "principles/ARE-P02-agent-native-interface-design.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/principles/ARE-P02-agent-native-interface-design.zh.md",
+      "sha256": "3e3d442c7d74994602b31aa9f49cd90cfad0d8f0506aa2a9a86e62f1fce0916c",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "adoption/ARE-A01-agent-ready-implementation-checklist.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/ARE-A01-agent-ready-implementation-checklist.md",
+      "sha256": "b8220b2bdeea87c6d2c32877a6fc80f06ab5ac1513e952737c9308b4a91f0d80",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "adoption/ARE-A01-agent-ready-implementation-checklist.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/ARE-A01-agent-ready-implementation-checklist.zh.md",
+      "sha256": "7a52c54ad79088a7c7e21383220417ba7601e333587ad70ae7a062ba564b78a7",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "adoption/templates/README.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/README.md",
+      "sha256": "47e93b35fa076ea318df62f1f49cc6a54a8a424b713ec6008586ab7764fa03a2",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "adoption/templates/README.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/README.zh.md",
+      "sha256": "22ed3d23a7393225251020572baba564a54cf9ab2db0201bf89ca862ed693124",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "adoption/templates/ARE-T09-portfolio-report.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T09-portfolio-report.md",
+      "sha256": "b2f19a4224f77bc3e61202449968262b556108f698db59b0ab568abd39164efc",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "adoption/templates/ARE-T09-portfolio-report.zh.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T09-portfolio-report.zh.md",
+      "sha256": "288924b086758cc564dbd8f1f695a4ad1a0aed4b330f77eea1ea7b98669b1875",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "data/documents.yaml",
+      "archive": "archive/2026-12-04/pre-0.20.0/data/documents.yaml",
+      "sha256": "74acc3a60f928c8342758650e22a4cc453fac468ed69dc8997218f0469af792b",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    },
+    {
+      "original": "references/ARE-R03-glossary.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/references/ARE-R03-glossary.md",
+      "sha256": "599044fc8f8bf4e3f87dd962ce76299c833486fc076df275c5c3080509aeeadc",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
+    }
+  ]
+}

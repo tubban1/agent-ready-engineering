@@ -12,7 +12,7 @@
   ],
   "functions": {
     "api/mcp.mjs": {
-      "includeFiles": "{README.md,data/**,principles/**,references/**,adoption/**,media/**}",
+      "includeFiles": "{README.md,data/**,principles/**,references/**,adoption/**,specification/**}",
       "maxDuration": 30
     }
   },

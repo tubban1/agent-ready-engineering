@@ -23,6 +23,7 @@ export const SERVER_VERSION = "0.16.0";
 
 const BASE_INSTRUCTIONS = [
   "ARE — Agent-Ready Engineering. Canonical service: https://are.world2.co/mcp. The current MCP product profile uses 32 version-pinned criteria, evidence protocol V5.5. Other product objects have a separate experimental native profile; adopter governance has a 23-rule offline pilot. None is certification.",
+  "Working ARE specification S01–S10 is available through are_list_documents and are_get_document. English is canonical; Chinese is informative. These documents are working drafts, not a new profile or certification.",
   "Read are_get_assessment_scope first; are_list_checks and are_get_check are the MCP catalog; are_get_criteria retrieves profile-specific protocols. No retired mixed maturity checks or historical score conversion.",
   "Public network discovery is not assessment. A public endpoint is a selection policy for automated batch work, not a general eligibility requirement. Local stdio, ordinary software and infrastructure must be evaluated through their authorized execution surface; never invent MCP traces or force a public endpoint.",
   "For a project assessment use are_assessment_guide, then the scoped task workflow if available. Distinguish PROJECT_SELF from ARE_INDEPENDENT; neither is automatically reviewer verified.",
@@ -72,7 +73,7 @@ export function createServer(options: { workspace?: Workspace } = {}): McpServer
     {
       title: "List ARE documents",
       description:
-        "List every Agent-Ready Engineering document with ID, title, one-line summary, version, reading order and whether a Chinese reading aid exists or is outdated. Use first to find the right document ID.",
+        "List current Agent-Ready Engineering documents with ID, title, one-line summary, version, reading order and whether a Chinese reading aid exists or is outdated. Use first to find the right document ID.",
       inputSchema: z.object({ lang }),
       annotations: READ_ONLY,
     },

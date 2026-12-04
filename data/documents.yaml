@@ -4,7 +4,7 @@ documents:
   - id: ARE-P01
     path: "principles/ARE-P01-agent-ready-architecture.md"
     path_zh: "principles/ARE-P01-agent-ready-architecture.zh.md"
-    title: {en: "Agent-Ready Architecture | The Architect's View", zh: "Agent-Ready Architecture | 架构师视角的 Agent-Ready"}
+    title: {en: "Agent-Ready Architecture", zh: "Agent-Ready Architecture | 架构师视角的 Agent-Ready"}
     summary: {en: "Positioning and boundaries of Agent-Ready Engineering, the value premise, seven architecture dimensions", zh: "Agent-Ready Engineering 的定位与边界、价值前提、架构七个维度"}
     reading_order: 1
   - id: ARE-P02
@@ -34,15 +34,9 @@ documents:
   - id: ARE-A01
     path: "adoption/ARE-A01-agent-ready-implementation-checklist.md"
     path_zh: "adoption/ARE-A01-agent-ready-implementation-checklist.zh.md"
-    title: {en: "Agent-Ready Engineering Implementation Checklist (with Value Gate and Implementation Order)", zh: "Agent-Ready Engineering 实施 Checklist（含价值判断与实施顺序）"}
+    title: {en: "Agent-Ready Engineering Implementation Checklist", zh: "Agent-Ready Engineering 实施 Checklist（含价值判断与实施顺序）"}
     summary: {en: "Implementation checklist: P0 Value Gate → P8 value review, with acceptance criteria", zh: "实施 Checklist：P0 价值关卡 → P8 价值复盘，含验收标准"}
     reading_order: 4
-  - id: ARE-A02
-    path: "adoption/ARE-A02-agent-ready-maturity-model.md"
-    path_zh: "adoption/ARE-A02-agent-ready-maturity-model.zh.md"
-    title: {en: "Agent-Ready Engineering Maturity Model", zh: "Agent-Ready Engineering 成熟度分级"}
-    summary: {en: "Historical maturity research model (not current assessment profile)", zh: "历史成熟度研究模型（不是现行评估配置）"}
-    reading_order: 5
   - id: ARE-A03
     path: "adoption/ARE-A03-project-reference.md"
     path_zh: "adoption/ARE-A03-project-reference.zh.md"
@@ -91,12 +85,6 @@ documents:
     title: {en: "Value Review — P8", zh: "价值复盘（Value Review）— P8"}
     summary: {en: "Value Review (P8)", zh: "价值复盘（P8）"}
     reading_order: 6
-  - id: ARE-T07
-    path: "adoption/templates/ARE-T07-maturity-assessment.md"
-    path_zh: "adoption/templates/ARE-T07-maturity-assessment.zh.md"
-    title: {en: "Maturity Assessment", zh: "成熟度评估表（Maturity Assessment）"}
-    summary: {en: "Historical maturity template (retired for new assessments)", zh: "历史成熟度模板（不用于新评估）"}
-    reading_order: 6
   - id: ARE-T08
     path: "adoption/templates/ARE-T08-scenario-screening.md"
     path_zh: "adoption/templates/ARE-T08-scenario-screening.zh.md"
@@ -109,15 +97,63 @@ documents:
     title: {en: "Portfolio Report and Roadmap", zh: "组合报告与路线图（Portfolio Report and Roadmap）"}
     summary: {en: "Portfolio Report and Roadmap (each assessment round)", zh: "组合报告与路线图（每轮评估）"}
     reading_order: 6
-  - id: ARE-T10
-    path: "adoption/templates/ARE-T10-operation-risk-profile.md"
-    path_zh: null
-    title: {en: "Operation-level Risk Profile", zh: null}
-    summary: {en: "Operation risk inventory, scoped N/A applicability and source evidence", zh: "操作级风险画像与 N/A 范围验证"}
+  - id: ARE-S01
+    path: "specification/01-foundations/ARE-S01-whitepaper.md"
+    path_zh: "specification/01-foundations/ARE-S01-whitepaper.zh.md"
+    title: {en: "Agent-Ready Engineering: Working Whitepaper", zh: "ARE 白皮书"}
+    summary: {en: "Agent-Ready Engineering: Working Whitepaper", zh: "ARE 白皮书"}
+    reading_order: 1
+  - id: ARE-S02
+    path: "specification/01-foundations/ARE-S02-foundations.md"
+    path_zh: "specification/01-foundations/ARE-S02-foundations.zh.md"
+    title: {en: "Foundations and conditional invariants", zh: "理论基础与条件性不变量"}
+    summary: {en: "Foundations and conditional invariants", zh: "理论基础与条件性不变量"}
+    reading_order: 2
+  - id: ARE-S03
+    path: "specification/01-foundations/ARE-S03-scope.md"
+    path_zh: "specification/01-foundations/ARE-S03-scope.zh.md"
+    title: {en: "Scope, boundaries and assessment object taxonomy", zh: "研究范围与评估对象"}
+    summary: {en: "Scope, boundaries and assessment object taxonomy", zh: "研究范围与评估对象"}
+    reading_order: 3
+  - id: ARE-S04
+    path: "specification/02-quality-model/ARE-S04-quality-model.md"
+    path_zh: "specification/02-quality-model/ARE-S04-quality-model.zh.md"
+    title: {en: "Candidate readiness quality model", zh: "候选就绪度质量模型"}
+    summary: {en: "Candidate readiness quality model", zh: "候选就绪度质量模型"}
+    reading_order: 4
+  - id: ARE-S05
+    path: "specification/03-assessment/ARE-S05-methodology.md"
+    path_zh: "specification/03-assessment/ARE-S05-methodology.zh.md"
+    title: {en: "Assessment methodology and evidence contract", zh: "评估方法与证据规范"}
+    summary: {en: "Assessment methodology and evidence contract", zh: "评估方法与证据规范"}
+    reading_order: 5
+  - id: ARE-S06
+    path: "specification/01-foundations/ARE-S06-assumptions-limitations.md"
+    path_zh: "specification/01-foundations/ARE-S06-assumptions-limitations.zh.md"
+    title: {en: "Assumptions, failure conditions and future scenarios", zh: "理论前提、失效条件与未来情景"}
+    summary: {en: "Assumptions, failure conditions and future scenarios", zh: "理论前提、失效条件与未来情景"}
     reading_order: 6
-  - id: ARE-M01
-    path: "media/ARE-M01-claude-video-brief-20261111.md"
-    path_zh: null
-    title: {en: "Superseded brief — 2026-11-11", zh: null}
-    summary: {en: "Video brief (superseded, record only, Chinese only; not on the reading path)", zh: "视频任务书（已作废，仅作记录，只有中文；不在阅读路径中）"}
-    reading_order: null
+  - id: ARE-S07
+    path: "specification/03-assessment/ARE-S07-empirical-validation.md"
+    path_zh: "specification/03-assessment/ARE-S07-empirical-validation.zh.md"
+    title: {en: "Empirical validation and falsification protocol", zh: "实证验证与证伪方案"}
+    summary: {en: "Empirical validation and falsification protocol", zh: "实证验证与证伪方案"}
+    reading_order: 7
+  - id: ARE-S08
+    path: "specification/04-engineering/ARE-S08-engineering-guidelines.md"
+    path_zh: "specification/04-engineering/ARE-S08-engineering-guidelines.zh.md"
+    title: {en: "Long-lived engineering guidelines", zh: "长期工程指南"}
+    summary: {en: "Long-lived engineering guidelines", zh: "长期工程指南"}
+    reading_order: 8
+  - id: ARE-S09
+    path: "specification/03-assessment/ARE-S09-iso-mapping.md"
+    path_zh: "specification/03-assessment/ARE-S09-iso-mapping.zh.md"
+    title: {en: "Relationship to international standards and gap register", zh: "国际标准映射与差距登记"}
+    summary: {en: "Relationship to international standards and gap register", zh: "国际标准映射与差距登记"}
+    reading_order: 9
+  - id: ARE-S10
+    path: "specification/05-governance/ARE-S10-specification-governance.md"
+    path_zh: "specification/05-governance/ARE-S10-specification-governance.zh.md"
+    title: {en: "Specification governance, claims and archival policy", zh: "规范治理、主张及历史归档"}
+    summary: {en: "Specification governance, claims and archival policy", zh: "规范治理、主张及历史归档"}
+    reading_order: 10
