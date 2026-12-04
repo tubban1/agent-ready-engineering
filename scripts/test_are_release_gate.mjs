@@ -27,7 +27,7 @@ function withFixture(fn) {
 test('clean pinned historical cases allow build', () => withFixture(root => {
   const result = run(root);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /35 baseline paths pinned/);
+  assert.match(result.stdout, /37 baseline paths pinned/);
 }));
 
 test('new case page is blocked even if other evidence is intact', () => withFixture(root => {
