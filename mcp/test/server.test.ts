@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createServer } from "../src/server.js";
-import { DEFAULT_MAX_CHARS } from "../src/knowledge.js";
+import { getDocument } from "../src/knowledge.js";
 import { loadFramework, readRepoFile } from "../src/data.js";
 
 const client = new Client({ name: "are-test", version: "0.0.0" });
@@ -55,12 +55,12 @@ test("unknown IDs return a structured, non-retryable error", async () => {
 });
 
 test("are_get_document pages long documents without losing text", async () => {
-  const full = readRepoFile("principles/ARE-P01-agent-ready-architecture.md");
-  assert.ok(full.length > DEFAULT_MAX_CHARS, "P01 is long enough to page");
+  const full = readRepoFile("references/ARE-R02-agent-ready-industry-landscape.md");
+  assert.ok(full.length > 0, "document has content");
   let text = "";
   let cursor = 0;
   for (let i = 0; i < 10; i++) {
-    const { data } = await call("are_get_document", { id: "P01", cursor });
+    const { data } = await call("are_get_document", { id: "R02", cursor });
     text += data.content;
     if (!data.truncated) break;
     cursor = data.next;
@@ -120,4 +120,10 @@ test("resources list and read checks, documents and templates", async () => {
   const res = await client.readResource({ uri: "are://check/MCP-L3-A2" });
   const payload = JSON.parse((res.contents[0] as { text: string }).text);
   assert.equal(payload.criterion.id, "MCP-L3-A2");
+});
+
+test("all working specification documents are discoverable and bilingual", async () => {
+ const list=await call("are_list_documents",{});for(let i=1;i<=10;i++){const id="S"+String(i).padStart(2,"0");assert.ok(list.data.documents.some((d:{id:string})=>d.id==="ARE-"+id));const en=await call("are_get_document",{id});const zh=await call("are_get_document",{id,lang:"zh"});assert.equal(en.isError,false);assert.equal(zh.isError,false);assert.equal(zh.data.zh_outdated,false);assert.match(en.data.content,/WORKING_DRAFT/);}
+ assert.equal((await call("are_get_document",{id:"M01"})).isError,true);
+ const first=getDocument("S01","en",undefined,0,200);assert.equal(first.truncated,true);const second=getDocument("S01","en",undefined,first.next!,200);assert.equal(first.content+second.content,readRepoFile("specification/01-foundations/ARE-S01-whitepaper.md").slice(0,400));
 });

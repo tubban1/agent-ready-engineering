@@ -1,0 +1,30 @@
+{
+  "schema": "are.quality-model.v1",
+  "status": "CANDIDATE_NOT_VALIDATED",
+  "definition": "ARE-S04",
+  "dimensions": [
+    "SOFTWARE",
+    "INTERFACE",
+    "DATA"
+  ],
+  "attributes": [
+    "DISCOVERABLE",
+    "UNDERSTANDABLE",
+    "EXECUTABLE",
+    "CONTROLLABLE",
+    "RECOVERABLE",
+    "VERIFIABLE"
+  ],
+  "cross_cutting": [
+    "RESOURCE_EFFICIENCY"
+  ],
+  "outcomes": [
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "UNKNOWN",
+    "NOT_APPLICABLE"
+  ],
+  "risk_gate": "Critical unresolved or failed safety conditions block favorable conclusion.",
+  "aggregation": "NONE"
+}

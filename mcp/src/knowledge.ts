@@ -30,7 +30,7 @@ export class KnowledgeError extends Error {
 }
 
 const checks = loadChecks();
-const retiredDocs=new Set(["ARE-A02","ARE-T07","ARE-T10"]);
+const retiredDocs=new Set(["ARE-A02","ARE-T07","ARE-T10","ARE-M01"]);
 const documents = loadDocuments().filter(d=>!retiredDocs.has(d.id));
 const framework = loadFramework();
 const checkById = new Map(checks.map((c) => [c.id, c]));
@@ -161,7 +161,7 @@ export function listDocuments(lang: Lang = "en") {
         zh_outdated: r ? r.zh_outdated : null,
       };
     }),
-    reading_order_note: "Read are_get_assessment_scope and are_get_criteria for assessment. Planning documents: P01, P02, A01 and applicable planning templates. Historical A02/T07/T10 are not active criteria.",
+    reading_order_note: "Read are_get_assessment_scope and are_get_criteria for assessment. Working specification: S01–S10; planning documents: P01, P02, A01 and applicable planning templates. Historical A02/T07/T10 are not active criteria.",
   };
 }
 
@@ -268,7 +268,7 @@ export function listChecks(level?: string, dimension?: string, lang: Lang = "en"
 
 export function getTemplate(id: string, lang: Lang = "en", cursor = 0, maxChars = DEFAULT_MAX_CHARS) {
   const docId = normalizeDocId(id);
-  if (!/^ARE-T\d\d$/.test(docId)) throw new KnowledgeError("unknown_id", "Templates are T00–T10.");
+  if (!/^ARE-T\d\d$/.test(docId)) throw new KnowledgeError("unknown_id", "Use the active planning template IDs returned by are_list_documents.");
   const doc = getDocument(docId, lang, undefined, cursor, maxChars);
   return {
     ...doc,

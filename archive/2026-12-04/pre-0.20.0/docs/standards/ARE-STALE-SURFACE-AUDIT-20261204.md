@@ -1,0 +1,8 @@
+# ARE stale surface audit — 2026-12-04
+Scope: development branch fix/unified-assessment-20261203; actual production observations, not a production release.
+
+Production observations: remote HEAD c081fd9, website metadata ARE-A02@0.5, live tools/list includes retired score/local-audit tools, live intake /v3/catalog/scope returns 401, live legacy score health version are-preflight-v3-risk-observations. The current local work has not been deployed.
+
+Cleanup: remove three obsolete benchmark public assets and their active scoring UI; delete dead score creation, challenge, retest and evidence ingestion code; reject retired writes before database access. Existing private history and owner withdrawal remain to preserve privacy. Filter retired A02/T07/T10 from MCP document, search and resource discovery, retire legacy risk review and default audit CLI. Resolve actual workspace paths before denying old T07 validation. Synchronize bilingual documentation, current role paths and CI. Enforce exact endpoint-bound verified public discovery on administrator internal pool filter and issue, separate from manual evaluation. Preserve immutable historical case corpus and historical research reproducibility; no new legacy assessments or public publication authorization.
+
+Historical references and reproducibility helpers intentionally remain; they must not be used as active assessment standards. Old navigation redirects are not old scoring API adapters. The five active launcher files are pinned separately from historical evidence. Production database migrations 021/022, Neon intake/archive deployment and Vercel deployment still require coordinated release and live verification.

@@ -128,7 +128,7 @@ test("are_validate_deliverable checks an unfilled template copy", async () => {
   const ws = join(tmp, "blank");
   mkdirSync(join(ws, "scenarios/s1"), { recursive: true });
   cpSync(join(REPO_ROOT, "adoption/templates/ARE-T01-value-card.md"), join(ws, "scenarios/s1/ARE-T01-value-card.md"));
-  cpSync(join(REPO_ROOT, "adoption/templates/ARE-T07-maturity-assessment.md"), join(ws, "scenarios/s1/ARE-T07-maturity-assessment-2026-11-13.md"));
+  cpSync(join(REPO_ROOT, "archive/2026-12-04/pre-0.20.0/adoption/templates/ARE-T07-maturity-assessment.md"), join(ws, "scenarios/s1/ARE-T07-maturity-assessment-2026-11-13.md"));
   const c = await connect(new Workspace(ws));
   const card = await call(c, "are_validate_deliverable", { path: "scenarios/s1/ARE-T01-value-card.md" });
   const codes = new Set(card.data.issues.map((i: { code: string }) => i.code));

@@ -1,6 +1,6 @@
 # Glossary | 术语表
 > Document ID: ARE-R03
-> v0.3 | 2026-11-13 | Status: reference
+> v0.4 | 2026-12-04 | Status: reference
 > This is the one bilingual file in the repository: it maps the canonical English terms to the Chinese terms used in `.zh.md` reading aids. 本文件是仓库中唯一的中英对照文件，用于统一英文正式术语与中文阅读版的译法。
 
 ## Rules | 规则
@@ -16,8 +16,8 @@
 ## Core concepts | 核心概念
 | English (canonical) | 中文 | Definition |
 | :--- | :--- | :--- |
-| Agent-Ready Engineering | 保留英文 | A value-first process that turns worthwhile business capabilities into a form agents can use safely and reliably, then verifies the value with measured data after launch. |
-| Agent-Ready | 保留英文 | A business service or interface that agents can use safely and reliably. Not the same as an “agent-ready repository”. |
+| Agent-Ready Engineering | 保留英文 | Study and engineering of software-side contributions to authorized, reliable and verifiable agent task completion; see ARE-S01. |
+| Agent-Ready | 保留英文 | Conditional readiness of a digital target for a specified agent, task, environment, authorization, budget and acceptance criteria. |
 | execution layer | 执行层 | The part of enterprise AI transformation where agents actually act on business systems. The scope of this repository. |
 | probabilistic actor | 概率性智能体 | A client that plans and acts autonomously but whose behavior is probabilistic. |
 | Owner | 保留英文 | The human principal who authorizes an agent and bears the external consequences of its actions. |
@@ -39,7 +39,7 @@
 ## Architecture | 架构
 | English (canonical) | 中文 | Definition |
 | :--- | :--- | :--- |
-| context window | 上下文窗口 | The limited, costly working memory of a model. |
+| context window | 上下文窗口 | A model's available context; its capacity and cost are contingent on the model and deployment. |
 | working memory | 工作内存 | Preferred analogy for the context window (“L1 cache” is only an analogy). |
 | context economy | 上下文经济 | Designing responses to fit a limited context budget. |
 | progressive discovery | 渐进式发现 | Expose a small capability index first; fetch full schemas on demand. |
@@ -47,7 +47,7 @@
 | cursor pagination | 游标分页 | Stable cursors instead of fixed page numbers. |
 | truncation flag | 截断标记 | `truncated: true` plus a next cursor when a response hits its size limit. |
 | bounded intent | 有界意图 | A business-level operation with explicit limits on effects, preconditions and scope. |
-| catch-all executor | 万能执行器 | One entry point that performs many actions of different risk. To be split. |
+| catch-all executor | 万能执行器 | One entry point performing actions of different risk; each effect requires an enforceable boundary. |
 | idempotency key | 幂等键 | `idempotency_key`: replaying the same request takes effect once. |
 | conditional write (CAS) | 版本条件写 | Write only if `expected_revision` matches; on conflict return the latest revision. |
 | structured error | 结构化错误 | `code`, `retryable`, `retry_after`, `hint`, `current_state`. |
@@ -104,7 +104,9 @@
 | P8 | Launch, Operations and Value Review | 上线运营与价值复盘 |
 | — | read-only track / write track | 只读轨道 / 写入轨道 |
 
-## Maturity levels L0–L4 | 成熟度等级
+## Historical maturity levels L0–L4 | 历史成熟度等级
+
+Historical terminology only, not current assessment or authorization.
 | ID | English (canonical) | 中文 | Allowed action / 允许的动作 |
 | :--- | :--- | :--- | :--- |
 | L0 | Not Ready | 未就绪 | Do not expose to agents / 不开放 |
@@ -157,3 +159,16 @@
 
 ## Protocol terms (keep in English) | 协议术语（保留英文）
 Tool Calling, MCP, Code Mode, A2A, Resources, Prompts, elicitation, OpenAPI, REST, stdio, Streamable HTTP, Saga, CAS, AP2, Intent Mandate, Cart Mandate.
+
+## Candidate quality terminology | 候选质量术语
+| English | 中文 | Definition |
+| --- | --- | --- |
+| Discoverable | 可发现 | Relevant path can be located |
+| Understandable | 可理解 | Relevant semantics can be interpreted |
+| Executable | 可执行 | Authorized effects are achievable |
+| Controllable | 可控制 | Effects respect applicable constraints |
+| Recoverable | 可恢复 | Relevant faults are safely handled |
+| Verifiable | 可验证 | Acceptance can be assessed using evidence |
+| Resource efficiency | 资源效率 | Conditional use of material resources |
+| Oracle | 验收基准 | Independent or otherwise justified reference for evaluating an outcome |
+| Applicability | 适用性 | Whether a condition is relevant to the declared scope |
