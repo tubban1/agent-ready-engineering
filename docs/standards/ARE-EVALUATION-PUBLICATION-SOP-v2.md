@@ -1,5 +1,5 @@
 # ARE evaluation lifecycle and release gates
-> Version 2.0.0 | 2026-12-04 | Status: OPERATIONAL_GUIDANCE
+> v2.0.0 | 2026-12-04 | Status: OPERATIONAL_GUIDANCE
 > English canonical. Chinese reading aid: ARE-EVALUATION-PUBLICATION-SOP-v2.zh.md.
 
 This workflow replaces the historical mixed 39-check procedure for new work. It describes control points; it does not create a new assessment profile, authorization, automatic publication capability, or certification. Implemented service interfaces and their actual evidence contracts govern execution. The working research specification is informative until its claims are validated and adopted by an explicit versioned decision.

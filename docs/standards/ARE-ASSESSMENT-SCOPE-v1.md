@@ -1,4 +1,5 @@
 # ARE assessment scope (working taxonomy)
+> v1.0.0 | 2026-12-04 | English canonical
 Status: experimental engineering implementation, not a certification standard.
 
 ARE evaluates software-side readiness for an identified agent task under a specified version, environment and authorized execution boundary. Software, interfaces and data are primary dimensions. Agent ability and organizational adoption are separate variables.

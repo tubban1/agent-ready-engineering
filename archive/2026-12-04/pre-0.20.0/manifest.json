@@ -218,6 +218,13 @@
       "sha256": "bbc197d3d8826f3d0ea9199b5139489ea8d8971397c5cdb92966bdd6806c90aa",
       "source_commit": "9c30be99adde428293fa9cca554877335468835d",
       "disposition": "superseded"
+    },
+    {
+      "original": "docs/standards/ARE-ASSESSMENT-SCOPE-v1.md",
+      "archive": "archive/2026-12-04/pre-0.20.0/docs/standards/ARE-ASSESSMENT-SCOPE-v1.md",
+      "sha256": "afe175d1d83bb2b98ed8c7ecda89fa956906eb60135b63ec2f17ba6c646a6637",
+      "source_commit": "9c30be99adde428293fa9cca554877335468835d",
+      "disposition": "superseded"
     }
   ]
 }
