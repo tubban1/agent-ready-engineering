@@ -151,7 +151,7 @@ export function makeHandler({sql=neonSql,githubVerify=verifiedGitHubSha,repoVeri
   if(path==="/v3/board"&&req.method==="GET")return new Response(withOfficialPilotPage(pipelinePage()),{
     status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store",
       "X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY",
-      "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"
+      "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://are.world2.co; connect-src 'self'; frame-ancestors 'none'"
     }});
   try{
    if(path==="/v3/assessment/begin"&&req.method==="POST"){
