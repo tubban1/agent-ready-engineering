@@ -42,3 +42,6 @@
 正式入口 https://are.world2.co/mcp。公开目录无须任务 Token，私有提交需一次性授权。人工评估允许本地或原生目标，不要求公网地址；只有内部自动 MCP 批量领取要求已验证公网发现。32 项 MCP、32 项 Native、23 项采用方为独立试验配置，不转换旧评分。先调用 are_get_assessment_scope 和 are_get_criteria。
 
 运行 `python scripts/are_specification.py check` 与 `python -m unittest discover -s scripts -p test_are_specification.py`。离线研究校验器不产生正式报告或认证。英文唯一规范，中文仅辅助。历史结果不改写；治理详见 S10。
+
+## 运行指南
+[现行运行文档索引](docs/standards/README.zh.md)；[评估生命周期 v2](docs/standards/ARE-EVALUATION-PUBLICATION-SOP-v2.zh.md)；旧流程与原始报告保留为历史记录。
