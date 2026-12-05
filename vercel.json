@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --prefix mcp",
-  "buildCommand": "node scripts/are_release_gate.mjs && npm run build --prefix mcp",
+  "installCommand": "npm ci --prefix mcp --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "env -i PATH=\"$PATH\" HOME=\"$HOME\" CI=1 PYTHONDONTWRITEBYTECODE=1 bash scripts/are-ci.sh",
   "outputDirectory": "public",
   "rewrites": [
     {

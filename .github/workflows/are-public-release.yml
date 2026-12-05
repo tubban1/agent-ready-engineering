@@ -10,38 +10,17 @@ permissions:
 jobs:
   public-case-safety:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout exact revision
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (Node 24 action runtime)
         with:
           persist-credentials: false
-      - name: Validate working specification, bilingual catalog, archives and research tooling
-        run: |
-          python3 scripts/are_specification.py check
-          python3 -m unittest discover -s scripts -p test_are_specification.py
-      - name: Guard historic case hashes and block new public cases
-        run: node scripts/are_release_gate.mjs
-      - name: Test gate tampering and new cases
-        run: node --test scripts/test_are_release_gate.mjs
-      - name: Verify canonical V5.4 criteria and no generated-rule drift
-        run: node scripts/sync-are-criteria.mjs --check
-      - name: Verify current native catalog and synchronized public guidance
-        run: |
-          node scripts/sync-native-assessment.mjs --check
-          node scripts/sync-are-evaluation-prompts.mjs --check
-          node scripts/sync-are-site-metadata.mjs --check
-      - name: Verify append-only case history and immutable Solarstorm baseline
-        run: node scripts/verify-are-case-history.mjs
-      - name: Verify split rubric, pilot applicability and evidence validation
-        run: |
-          python3 scripts/are_assessment_tracks.py
-          python3 scripts/are_criteria_pilot.py
-          python3 -m unittest -q scripts/test_are_assessment_tracks.py scripts/test_are_criteria_pilot.py scripts/test_are_evaluator_workflows.py scripts/test_are_publication.py scripts/test_are_remote_dc_case.py
-      - name: Verify current strict V5.4 intake and independent method-benchmark calculator
-        run: node --test functions/are-intake/*.test.mjs functions/cors.test.mjs functions/are-score/preflight.test.mjs scripts/are-method-benchmark.test.mjs scripts/verify-are-case-history.test.mjs
-      - name: Compile MCP tools and ensure current evidence grammar
-        run: |
-          npm ci --prefix mcp --ignore-scripts --no-audit --no-fund
-          npm run typecheck --prefix mcp
-          npm run build --prefix mcp
-          npm test --prefix mcp
+      - name: Match Vercel project Node runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.x'
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --prefix mcp --ignore-scripts --no-audit --no-fund
+      - name: Run shared full release gate
+        run: env -i PATH="$PATH" HOME="$HOME" CI=1 PYTHONDONTWRITEBYTECODE=1 bash scripts/are-ci.sh
