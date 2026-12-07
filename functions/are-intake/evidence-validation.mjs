@@ -208,7 +208,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  if(d?.kind!=="MEASURED")completionReasons.push("ACTIVE_TIME_UNMEASURED");
  const observedToolNames=new Set(verified.metrics.observed_tool_names||[]);
  const actualToolsAttempted=inventory.filter(t=>observedToolNames.has(t.name)).length;
- if(!verified.metrics.raw_agent_tasks)completionReasons.push("AGENT_TASK_INCOMPLETE");
+ if(!verified.metrics.raw_agent_tasks||(data.agent_tasks||[]).some(t=>!["PASS","FAIL"].includes(t.status)||t.oracle_verified!==true))completionReasons.push("AGENT_TASK_INCOMPLETE");
  const completion={status:completionReasons.length?"PARTIAL":"COMPLETE",
    reasons:[...new Set(completionReasons)],tools_executed:actualToolsAttempted,
    tools_semantically_scored:verified.metrics.semantic_decisive_tools,

@@ -850,7 +850,7 @@ export function validateV55(data,{expectedEndpoint="",taskId="",captures=[]}={})
   tool_coverage_trace_references:toolRows.filter(t=>isRawCapture(refs.get(t.trace_ref))).length,
   endpoint_auth_inferred_tools:toolRows.filter(t=>t.status==="BLOCKED_AUTH"&&t.blocking_scope==="ENDPOINT").length,
   unique_endpoint_auth_traces:new Set(toolRows.filter(t=>t.status==="BLOCKED_AUTH"&&t.blocking_scope==="ENDPOINT").map(t=>t.trace_ref)).size,
-  individually_called_tool_names:new Set([...refs.values()].filter(a=>isRawCapture(a,{method:"tools/call"})).map(a=>parsed(a.content)?.request?.params?.name).filter(Boolean)).size,
+  individually_called_tool_names:callsByTool.size,
   server_attested_traces:attested.length,self_reported_raw_traces:selfReported.length,
   research_metrics,
   raw_agent_tasks:rawTaskCount,known_facts:FACT_NAMES.filter(x=>factValue(x,data,refs,()=>{}).known).length,
