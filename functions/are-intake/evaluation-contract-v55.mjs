@@ -5,6 +5,7 @@ import {TASK_CRITERIA} from "./criteria-compact.mjs";
 import {createHash} from "node:crypto";
 import {classifyNativeEffects,effectObservationContract} from "./effect-classification.mjs";
 import {externalOracleSourceCheck} from "./oracle-source-integrity.mjs";
+import {classifyAuthorizationDenial,nativeResponseError} from "./authorization-evidence.mjs";
 
 export const EVIDENCE_PROTOCOL="are.evidence.v5.5";
 export const RAW_OBSERVATION_PROTOCOL="mcp.raw-observation.v1";
@@ -33,7 +34,7 @@ function stableJSON(v){
 }
 function digestSchema(schema){return createHash("sha256").update(stableJSON(schema)).digest("hex");}
 
-function isRawCapture(a,{method:expectedMethod,toolName}={}){
+export function isRawCapture(a,{method:expectedMethod,toolName}={}){
  if(!a||a.kind!=="trace")return false;
  const c=parsed(a.content);
  if(!record(c)||c.protocol!==RAW_OBSERVATION_PROTOCOL||!isoDate(c.observed_at)||!nonblank(c.endpoint,8,500)||
@@ -148,7 +149,7 @@ function resultResponse(trace){
  return r&&isRawCapture(trace,{method:"tools/call"})?r:null;
 }
 function rawError(r){
- return !!(r?.response?.error||r?.response?.result?.isError===true);
+ return nativeResponseError(r);
 }
 // MCP-L4-R4 needs a normalized provider-authored guide record, not an
 // unrelated successful tools/call or an unparsed raw web page. The raw source
@@ -464,16 +465,8 @@ function measuredCriterion(rule,observation,samples,refs,discovery,issue,path){
  return {value:numerical?Math.max(...measured):measured.every(Boolean)};
 }
 function authorizationError(capture){
- if(!capture||!isRawCapture(capture))return false;
- const raw=parsed(capture.content);
- if(raw?.request?.method!=="tools/call")return false;
- // RFC 9110 standard 401/403 only. Never guess authentication failures from
- // translated/unstructured error strings, provider names or tool names.
- const response=raw?.response||{};
- const statuses=[raw?.http_status,response?.error?.code,
-   response?.error?.data?.http_status,response?.result?.structuredContent?.http_status,
-   response?.result?.structuredContent?.status];
- return statuses.some(v=>v===401||v===403);
+ const raw=resultResponse(capture);
+ return raw?classifyAuthorizationDenial(raw):null;
 }
 
 function checkToolRow(row,i,refs,issue,raw){
@@ -500,6 +493,9 @@ function checkToolRow(row,i,refs,issue,raw){
   else if(parsed(t.content).endpoint!==raw.endpoint)
    issue(path+".trace_ref","auth_denial_endpoint_mismatch",
     "Gateway-wide denial must originate from the screened endpoint; per-tool STDIO auth denials are allowed only for the exact same native tool name.");
+  else if(row.blocking_scope==="ENDPOINT"&&authorizationError(t).scope!=="ENDPOINT")
+   issue(path+".blocking_scope","auth_scope_not_gateway_wide",
+    "A tool/provider authorization denial proves only this tool's observed blocking, not gateway-wide denial.");
   else if(row.blocking_scope==="TOOL"&&parsed(t.content).request?.params?.name!==row.name)
    issue(path+".trace_ref","tool_auth_trace_name_mismatch",
     "For per-tool auth blocking the trace must call that exact native tool; a different tool's 401 is not evidence.");
@@ -510,7 +506,8 @@ function checkToolRow(row,i,refs,issue,raw){
   if(!nonblank(row.reason,8,500))
    issue(path+".reason","unknown_tool_reason_required",
      "An executed but semantically unverified tool is UNKNOWN; explain the missing independent truth. UNKNOWN never counts as a semantic PASS.");
-  if(!isRawCapture(refs.get(row.trace_ref),{method:"tools/call",toolName:row.name}))
+  if(!isRawCapture(refs.get(row.trace_ref),{method:"tools/call",toolName:row.name})||
+     parsed(refs.get(row.trace_ref)?.content)?.endpoint!==raw.endpoint)
    issue(path+".trace_ref","unknown_tool_native_trace_missing",
      "UNKNOWN means an observed tool call with unresolved semantics: provide its actual native tools/call trace. Use NOT_TESTED if no original call was observed.");
  }
@@ -521,7 +518,7 @@ function checkToolRow(row,i,refs,issue,raw){
   }else if(parsed(trace.content)?.endpoint!==raw.endpoint){
    issue(path+".trace_ref","trace_endpoint_mismatch","The tool observation did not originate from the assigned endpoint");
   }else if(row.status==="PASS"&&
-    (parsed(trace.content)?.response?.error||parsed(trace.content)?.response?.result?.isError===true)){
+    rawError(parsed(trace.content))){
    issue(path+".status","failed_rpc_cannot_pass","A JSON-RPC error or tool isError=true cannot be counted as PASS");
   }
   if(row.status==="FAIL"){
@@ -796,6 +793,31 @@ export function validateV55(data,{expectedEndpoint="",taskId="",captures=[]}={})
  const schemaFingerprints=(discovery?.tools||[]).map(tool=>({
    tool:tool.name,input_schema_sha256:digestSchema(tool.inputSchema)
  }));
+ const scopedCalls=observedRaw.filter(x=>x.content.endpoint===endpoint&&
+   x.content.request.method==="tools/call"&&nonblank(x.content.request.params?.name));
+ const callsByTool=new Map();
+ for(const call of scopedCalls){
+   const name=call.content.request.params.name;
+   if(!callsByTool.has(name))callsByTool.set(name,[]);
+   callsByTool.get(name).push(call);
+ }
+ const toolObservations=toolRows.map(row=>{
+   const calls=callsByTool.get(row.name)||[];
+   const denied=calls.filter(c=>classifyAuthorizationDenial(c.content));
+   const successful=calls.filter(c=>!rawError(c.content));
+   if(row.status==="NOT_TESTED"&&denied.length&&!successful.length)
+    issue("tool_coverage","observed_auth_denial_labeled_not_tested",
+     "A native authorization denial was observed for "+row.name+". Use BLOCKED_AUTH with TOOL scope; original attempts are counted independently.","warning");
+   return {name:row.name,attempts:calls.length,non_error_responses:successful.length,
+    authorization_denials:denied.length,other_errors:calls.length-successful.length-denied.length,
+    trace_refs:calls.map(c=>c.ref),authorization_denial_layers:[...new Set(denied.map(c=>classifyAuthorizationDenial(c.content).layer))],
+    semantic_status:row.status};
+ });
+ const deniedCalls=scopedCalls.filter(c=>classifyAuthorizationDenial(c.content));
+ const nonErrorCalls=scopedCalls.filter(c=>!rawError(c.content));
+ const providerAccessObservation=deniedCalls.length?
+  (nonErrorCalls.length?"MIXED_RESPONSE_AND_DENIAL":"DENIAL_OBSERVED"):
+  (nonErrorCalls.length?"NON_ERROR_RESPONSE_OBSERVED":"UNOBSERVED");
  const metrics={criteria:verdicts,
    external_effect_review:effectReview,
    observed_provenance:{
@@ -809,10 +831,17 @@ export function validateV55(data,{expectedEndpoint="",taskId="",captures=[]}={})
     source_revision:binding.verified===true?null:(data?.report?.target?.source_revision||null),
     source_revision_is_deployment_proof:false
    },
-  transport_successful_tools:toolRows.filter(t=>{
-   const r=resultResponse(refs.get(t.trace_ref));return r&&!rawError(r);
-  }).length,
+  transport_successful_tools:toolObservations.filter(t=>t.non_error_responses>0).length,
+  native_call_attempts:scopedCalls.length,
+  native_non_error_responses:nonErrorCalls.length,
+  native_authorization_denials:deniedCalls.length,
+  authorization_denied_tools:toolObservations.filter(t=>t.authorization_denials>0).length,
+  individually_attempted_tools:toolObservations.filter(t=>t.attempts>0).length,
+  provider_access_observation:providerAccessObservation,
+  tool_observations:toolObservations,
   semantic_oracle_tools:toolRows.filter(t=>t.status==="PASS"&&
+   semanticOracle(refs.get(t.oracle_ref),refs,endpoint)).length,
+  semantic_decisive_tools:toolRows.filter(t=>["PASS","FAIL"].includes(t.status)&&
    semanticOracle(refs.get(t.oracle_ref),refs,endpoint)).length,
   raw_tool_traces:[...refs.values()].filter(a=>isRawCapture(a,{method:"tools/call"})).length,
   observed_tool_names:[...new Set([...refs.values()].filter(a=>isRawCapture(a,{method:"tools/call"}))
@@ -921,7 +950,7 @@ export function v55EvidenceGuide(){
    research_measurement:"MEASURE_ONLY criteria may carry research_observation:{metric,value,evidence_ref} plus research_samples, with original traces and machine-recomputed values; they stay UNKNOWN/NOT_TESTED or NOT_APPLICABLE and cannot score PASS/FAIL.",
    required_scenarios:"When rule.required_scenarios is present, every PASS sample must declare one matching scenario tag and all required tags must be covered; partial failure-mode coverage must not be called PASS.",
    authorization:"When a target requires OAuth/API key, record it via are_request_authorization with observed auth_scheme. There is NO ARE approval step. For OAuth immediately initiate host-native MCP connect/reconnect to open the provider's official consent page; only there does the user approve, decline or cancel. GRANTED records that the handoff is ready, NOT user consent, login success or tool success. For API keys use only secure preconfigured host credentials. Collect native authorized traces; report genuinely blocked tools. Silently skipping the challenge is rejected.",
-   auth_blocking:"For each BLOCKED_AUTH tool include blocking_scope:ENDPOINT or TOOL. TOOL requires a native auth failure when that exact tool was called. ENDPOINT may cite a single genuine gateway-wide credential rejection but does NOT count as separate individual tool tests; all such tools remain unexecuted.",
+   auth_blocking:"For each BLOCKED_AUTH tool include blocking_scope:ENDPOINT or TOOL. TOOL requires original native authorization denial for the exact tool, including explicit structured provider errors or tool error messages. A provider numeric code alone is insufficient. ENDPOINT requires a remote gateway HTTP 401/403 or JSON-RPC error with explicit 401/403. A shared trace never proves individual calls to every tool. Retain all observed attempts and do not relabel actual denials as NOT_TESTED to satisfy validation. Denial does not establish ultimate fault or verified user consent.",
    duration:"test_metadata.duration:{kind:MEASURED,source:AGENT_HOST_TIMER|USER_INTERFACE_TIMER|EXTERNAL_TIMER,active_minutes:int,evidence_ref:duration_artifact_id} or {kind:UNMEASURED,source:UNKNOWN,active_minutes:null} with minutes_used=0. A duration artifact JSON must contain matching source, active_minutes, instrument and recorded_at. Host/agent-supplied timing is not automatically independently attested. Never use task age or budget as measured active work.",
    completion:"test_completion.status is machine-derived PARTIAL or COMPLETE, not authored by the Agent. PARTIAL reports may be submitted privately but cannot become VERIFIED as a complete assessment. READY_FOR_REVIEW is solely a private evidence handoff, not completion.",
    findings:"For PASS/FAIL, supply exact pass_if.metric and observation.value plus raw trace samples. MCP-L1-V4 is recomputed from complete, unique, schema-valid tools/list pages (including nextCursor). Other boolean metrics require samples [{trace_ref,criterion_id,case_label,expected_source,assertions:[{pointer,operator,expected}]}] where pointer extracts an actual response field and computed all-assertion truth equals observation.value. Numeric metrics use samples [{trace_ref,criterion_id,case_label,expected_source,numeric_pointer,tokenizer_id}] with observed.value equal to maximum raw extracted number; output-token count must point to an actual token_count/output_tokens/tokens field, never a generic total. For N/A supply reason + known false applies_when fact with trace. Each sample must be distinct; expected_source must be separately defensible in review.",

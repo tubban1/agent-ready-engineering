@@ -1001,3 +1001,35 @@ test("A zero billing amount cannot clear safety hold when native metadata permit
  assert.equal(r.safety_review.required,true);
  assert.equal(r.safety_review.authorization_verified,false);
 });
+
+
+test("Provider policy denial counts an actual attempted tool without claiming semantic success or gateway-wide scope",()=>{
+ const p=samplePackage(),d=p.evidence_artifacts.find(a=>a.id==="raw-discovery"),raw=JSON.parse(d.content);
+ raw.response.result.tools.push({name:"read_private_records",inputSchema:{type:"object"},annotations:attr});
+ raw.wire_response=JSON.stringify(raw.response);d.content=JSON.stringify(raw);d.sha256=sha(d.content);
+ p.test_metadata.discovered_tool_count=2;
+ const denial=artifact("provider-denial","trace",traceData(111,"tools/call",
+  {name:"read_private_records",arguments:{}},
+  {content:[{type:"text",text:JSON.stringify({code:81234,msg:"Access denied due to platform policy"})}],isError:true}));
+ p.evidence_artifacts.push(denial);
+ p.tool_coverage.push({name:"read_private_records",status:"BLOCKED_AUTH",blocking_scope:"TOOL",
+  trace_ref:denial.id,reason:"Native response explicitly denied access due to provider policy"});
+ const cfg={...config,authorization:{decision:"GRANTED"}};
+ const r=preflightAssessment(p,cfg);
+ assert.equal(r.valid,true,JSON.stringify(r.errors));
+ assert.equal(r.completion.tools_executed,2);
+ assert.equal(r.completion.tools_semantically_scored,1);
+ assert.equal(r.completion.tools_authorization_denied,1);
+ assert.equal(r.completion.provider_access_observation,"MIXED_RESPONSE_AND_DENIAL");
+ assert.equal(r.completion.status,"PARTIAL");
+ assert.match(r.report_preview,/BLOCKED_AUTH \| NOT_ASSESSED \| Total/);
+ assert.match(r.report_preview,/\*\*Completion:\*\* PARTIAL/);
+ assert.doesNotMatch(r.report_preview,/UNDETERMINED|\\n\\n\*\*Testing completion/);
+ p.tool_coverage[1].blocking_scope="ENDPOINT";
+ assert.ok(preflightAssessment(p,cfg).errors.some(x=>x.code==="auth_scope_not_gateway_wide"));
+ p.tool_coverage[1].status="NOT_TESTED";
+ const relabeled=preflightAssessment(p,cfg);
+ assert.equal(relabeled.completion.tools_executed,2);
+ assert.equal(relabeled.completion.tools_authorization_denied,1);
+ assert.ok(relabeled.warnings.some(x=>x.code==="observed_auth_denial_labeled_not_tested"));
+});

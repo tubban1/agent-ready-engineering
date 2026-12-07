@@ -11,11 +11,14 @@ const TERMINAL=new Set(["PASS","FAIL","NOT_APPLICABLE","BLOCKED_AUTH","UNKNOWN",
 const text=(x,min=1,max=400)=>typeof x==="string"&&x.trim().length>=min&&x.length<=max;
 const sha=x=>createHash("sha256").update(x).digest("hex");
 function canonical(x){if(Array.isArray(x))return "["+x.map(canonical).join(",")+"]";if(x&&typeof x==="object")return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";return JSON.stringify(x)}
-function tally(rows){const t={PASS:0,FAIL:0,NOT_APPLICABLE:0,UNKNOWN:0,NOT_TESTED:0,BLOCKED_AUTH:0,NOT_ASSESSED:0};for(const r of rows||[])if(Object.hasOwn(t,r?.status))t[r.status]++;return t;}
+export function tally(rows){const t={PASS:0,FAIL:0,NOT_APPLICABLE:0,UNKNOWN:0,NOT_TESTED:0,BLOCKED_AUTH:0,NOT_ASSESSED:0,BLOCKED_DESIGN:0,BLOCKED_ENVIRONMENT:0};for(const r of rows||[])if(Object.hasOwn(t,r?.status))t[r.status]++;return t;}
 function safeInline(s){return String(s||"").replace(/[\r\n|]/g," ").slice(0,160)}
 export function renderStructuredReport(data,metrics){
  const repo=safeInline(data.repository_key),commit=safeInline(data.report?.target?.source_revision);
- const counts=metrics.criteria,tools=metrics.tools;
+ const counts=tally(data.report?.findings),tools=tally(data.tool_coverage);
+ const completion=metrics.completion||data.report?.test_completion;
+ const semantic=metrics.semantic||data.report?.integrity_metrics;
+ const total=(data.report?.findings||[]).length;
  const lines=[
  "# ARE private "+(data.report?.mode==="PROJECT_SELF"?"project self-assessment":"independent evaluation")+" — "+repo,
  "",
@@ -24,11 +27,13 @@ export function renderStructuredReport(data,metrics){
  "",
  "## Canonical results (generated from the submitted structured record)",
  "",
- "| Criteria PASS | Criteria FAIL | N/A | UNKNOWN | NOT_TESTED |",
- "|---:|---:|---:|---:|---:|",
- `| ${counts.PASS} | ${counts.FAIL} | ${counts.NOT_APPLICABLE} | ${counts.UNKNOWN} | ${counts.NOT_TESTED} |`,
+ "| Criteria PASS | Criteria FAIL | N/A | UNKNOWN | NOT_TESTED | BLOCKED_AUTH | NOT_ASSESSED | Total |",
+ "|---:|---:|---:|---:|---:|---:|---:|---:|",
+ `| ${counts.PASS} | ${counts.FAIL} | ${counts.NOT_APPLICABLE} | ${counts.UNKNOWN} | ${counts.NOT_TESTED} | ${counts.BLOCKED_AUTH} | ${counts.NOT_ASSESSED} | ${total} |`,
  "",
- `Tools: discovered ${metrics.discovered_tools}, executed PASS ${tools.PASS}, FAIL ${tools.FAIL}, blocked ${metrics.blocked}, untested ${tools.NOT_TESTED}.`,
+ `Tools: discovered ${metrics.discovered_tools}, PASS ${tools.PASS}, FAIL ${tools.FAIL}, BLOCKED_AUTH ${tools.BLOCKED_AUTH}, BLOCKED_DESIGN ${tools.BLOCKED_DESIGN}, BLOCKED_ENVIRONMENT ${tools.BLOCKED_ENVIRONMENT}, UNKNOWN ${tools.UNKNOWN}, NOT_TESTED ${tools.NOT_TESTED}, N/A ${tools.NOT_APPLICABLE}, NOT_ASSESSED ${tools.NOT_ASSESSED}.`,
+ `Native observation: attempted tools ${completion?.tools_executed??"not recorded"}, non-error response tools ${semantic?.transport_successful_tools??"not recorded"}, authorization-denied tools ${semantic?.authorization_denied_tools??"not recorded"}, domain-oracle-scored tools ${completion?.tools_semantically_scored??"not recorded"}.`,
+ `Provider access observation: ${semantic?.provider_access_observation??"UNOBSERVED"}; this does not prove credential scope, user consent or root cause.`,
  `Agent tasks: ${metrics.agent_tasks}, independently verified outcomes: ${metrics.verified_agent_tasks}.`,
  `Source-to-endpoint binding: ${data.source_binding?.verified===true?"assessor-supported (not externally attested)":"unverified"}.`,
  "",
@@ -38,7 +43,7 @@ export function renderStructuredReport(data,metrics){
  "|---|---|---|"
  ];
  for(const row of data.report?.findings||[])lines.push("| "+safeInline(row.check_id)+" | "+safeInline(row.status)+" | "+safeInline(row.evidence_ref||row.evidence_id||"—")+" |");
- lines.push("","**Completion:** "+(data.report?.test_completion?.status||metrics.completion?.status||"UNDETERMINED")+"; private submission is not proof of full testing.");
+ lines.push("","**Completion:** "+(completion?.status||"UNDETERMINED")+(completion?.reasons?.length?" ("+completion.reasons.join(", ")+")":"")+"; private submission is not proof of full testing.");
  lines.push("","## Tool inventory","","| Tool | Result | Oracle / Trace |","|---|---|---|");
  for(const row of data.tool_coverage||[])lines.push("| "+safeInline(row.name)+" | "+safeInline(row.status)+" | "+safeInline(row.oracle_ref||row.trace_ref||"—")+" |");
  lines.push("","**Evidence integrity:** attached references are checked for consistency; independent provenance and business truth require human inspection.");
@@ -164,9 +169,9 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  const metrics={criteria:tally(findings),tools:tally(inventory),discovered_tools:count??0,
    blocked:inventory.filter(x=>x?.status?.startsWith("BLOCKED")).length,agent_tasks:(data.agent_tasks||[]).length,verified_agent_tasks:verifiedTasks,
    artifacts:traces.length};
- let report_preview=renderStructuredReport(data,metrics);
+ let report_preview="";
  const normalized_summary="ARE "+(data.report?.mode==="PROJECT_SELF"?"project self-assessment":"independent assessment")+": "+metrics.criteria.PASS+" criteria PASS, "+metrics.criteria.FAIL+
-  " FAIL, "+metrics.criteria.NOT_APPLICABLE+" N/A, "+metrics.criteria.NOT_TESTED+" NOT_TESTED; "+
+  " FAIL, "+metrics.criteria.NOT_APPLICABLE+" N/A, "+metrics.criteria.UNKNOWN+" UNKNOWN, "+metrics.criteria.NOT_TESTED+" NOT_TESTED, "+metrics.criteria.BLOCKED_AUTH+" BLOCKED_AUTH, "+metrics.criteria.NOT_ASSESSED+" NOT_ASSESSED; "+
   metrics.tools.PASS+" tools PASS, "+metrics.tools.FAIL+" FAIL, "+metrics.blocked+" BLOCKED; "+verifiedTasks+" agent tasks independently verified.";
  if(text(data.summary,1,2000)&&(/\b100%\s*(?:PASS|通过)|all\s+32\s+pass|32\s*项.*全部通过/i).test(data.summary) &&
  metrics.criteria.PASS!==32)issue("summary","summary_overclaim","Narrative overstates stored criteria verdicts", "warning");
@@ -180,7 +185,7 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
   "; source-to-live-code binding **UNVERIFIED**. Schema hashes prove input contract shape only, not the deployed Git commit. Observation window: "+
   String(verified.metrics.observed_provenance.first_observed_at||"unknown")+" to "+
   String(verified.metrics.observed_provenance.last_observed_at||"unknown")+".";
- report_preview+="\n\n**Native RPC calls with successful responses:** "+verified.metrics.transport_successful_tools+
+ report_preview+="\n\n**Distinct tools with non-error native responses:** "+verified.metrics.transport_successful_tools+
   "; **tool PASS with substantive domain Oracle:** "+verified.metrics.semantic_oracle_tools+
   ". A successful HTTP/MCP transport response alone does NOT verify semantic correctness or qualify as a tool PASS. Independent external truth still requires human adjudication.";
  if(verified.metrics.research_metrics?.length){
@@ -198,23 +203,25 @@ export function preflightAssessment(data,{assigneeId,organization,repositoryKey,
  if(blockers.length)completionReasons.push("TOOLS_INCOMPLETE");
  if(unevaluated.length)completionReasons.push("CRITERIA_INCOMPLETE");
  if(auth.required&&auth.state!=="CHALLENGE_RECORDED")completionReasons.push("AUTH_NOT_GRANTED");
- if(auth.required&&auth.state==="CHALLENGE_RECORDED"&&blockers.some(x=>x.status==="BLOCKED_AUTH"))
+ if(auth.required&&auth.state==="CHALLENGE_RECORDED"&&(blockers.some(x=>x.status==="BLOCKED_AUTH")||verified.metrics.native_authorization_denials>0))
   completionReasons.push("PROVIDER_AUTH_OR_EXECUTION_NOT_COMPLETED");
  if(d?.kind!=="MEASURED")completionReasons.push("ACTIVE_TIME_UNMEASURED");
  const observedToolNames=new Set(verified.metrics.observed_tool_names||[]);
- const actualToolsAttempted=inventory.filter(t=>!t.status?.startsWith("BLOCKED")&&
-   observedToolNames.has(t.name)).length;
+ const actualToolsAttempted=inventory.filter(t=>observedToolNames.has(t.name)).length;
+ if(!verified.metrics.raw_agent_tasks)completionReasons.push("AGENT_TASK_INCOMPLETE");
  const completion={status:completionReasons.length?"PARTIAL":"COMPLETE",
    reasons:[...new Set(completionReasons)],tools_executed:actualToolsAttempted,
-   tools_semantically_scored:metrics.tools.PASS+metrics.tools.FAIL,
+   tools_semantically_scored:verified.metrics.semantic_decisive_tools,
+   tools_decisive:metrics.tools.PASS+metrics.tools.FAIL,
+   tools_with_non_error_response:verified.metrics.transport_successful_tools,
+   tools_authorization_denied:verified.metrics.authorization_denied_tools,
+   provider_access_observation:verified.metrics.provider_access_observation,
    total_tools:count||0,authorization:auth.state,
    active_minutes:d?.kind==="MEASURED"?d.active_minutes:null,
    time_source:d?.kind==="MEASURED"?d.source:"UNKNOWN",
    wall_clock_minutes:null};
  metrics.completion=completion;
- report_preview+="\\n\\n**Testing completion:** "+completion.status+
-  " ("+(completion.reasons.join(", ")||"all scoreable applicable checks complete")+")."+
-  " This is separate from private submission or human review.";
+ report_preview=renderStructuredReport(data,metrics)+report_preview;
  const package_sha256=sha(canonical(data));
  const safetyReview={status:verified.metrics.external_effect_review.status,
    required:verified.metrics.external_effect_review.required,
