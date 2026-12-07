@@ -1033,3 +1033,15 @@ test("Provider policy denial counts an actual attempted tool without claiming se
  assert.equal(relabeled.completion.tools_authorization_denied,1);
  assert.ok(relabeled.warnings.some(x=>x.code==="observed_auth_denial_labeled_not_tested"));
 });
+
+
+test("Report summary includes every stored criterion including authorization blocking and retest lineage",()=>{
+ const p=samplePackage();
+ p.report.findings=p.report.findings.map((f,i)=>({...f,status:i===0?"PASS":i<=11?"BLOCKED_AUTH":"UNKNOWN"}));
+ p.report.retest_of={submission_id:"11111111-3333-4333-8333-333333333333"};
+ const r=preflightAssessment(p,config);
+ assert.equal(r.metrics.criteria.BLOCKED_AUTH,11);
+ assert.equal(Object.values(r.metrics.criteria).reduce((a,b)=>a+b,0),32);
+ assert.match(r.report_preview,/\| 1 \| 0 \| 0 \| 20 \| 0 \| 11 \| 0 \| 32 \|/);
+ assert.match(r.report_preview,/Retest of private submission/);
+});

@@ -151,3 +151,9 @@ test("official formal endpoint requires the user's own browser session, same ori
   req("/v3/tester/pilot/formal",{slug:"amap-maps",owner:true}),
   async()=>{throw Error("db accessed")}),/invalid_official_formal_claim/);
 });
+
+test("Official formal retest has server-derived lineage and requires a review decision after submission",()=>{
+ assert.match(PILOT_FORMAL_SQL,/retest_of/);
+ assert.match(PILOT_FORMAL_SQL,/latest\.decision=\x27NEEDS_RETEST\x27/);
+ assert.match(PILOT_FORMAL_SQL,/sub\.task_id=prev\.id/);
+});

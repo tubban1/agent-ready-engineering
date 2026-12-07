@@ -43,6 +43,7 @@ export function renderStructuredReport(data,metrics){
  "|---|---|---|"
  ];
  for(const row of data.report?.findings||[])lines.push("| "+safeInline(row.check_id)+" | "+safeInline(row.status)+" | "+safeInline(row.evidence_ref||row.evidence_id||"—")+" |");
+ if(data.report?.retest_of?.submission_id)lines.push("","**Retest of private submission:** "+safeInline(data.report.retest_of.submission_id)+" (historical evidence is not a new verdict).");
  lines.push("","**Completion:** "+(completion?.status||"UNDETERMINED")+(completion?.reasons?.length?" ("+completion.reasons.join(", ")+")":"")+"; private submission is not proof of full testing.");
  lines.push("","## Tool inventory","","| Tool | Result | Oracle / Trace |","|---|---|---|");
  for(const row of data.tool_coverage||[])lines.push("| "+safeInline(row.name)+" | "+safeInline(row.status)+" | "+safeInline(row.oracle_ref||row.trace_ref||"—")+" |");

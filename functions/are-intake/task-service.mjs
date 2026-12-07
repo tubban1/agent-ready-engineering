@@ -109,6 +109,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    evidence_schema:"are.assessment.result.v3",evidence_protocol:evidenceProtocol,
    evaluation_lifecycle:native?{phases:["READ_TASK","INSPECT_SCOPE","COLLECT_NATIVE_EVIDENCE","VALIDATE","SUBMIT"],note:"No MCP setup or fake MCP frames. Host authorization is separate from evaluation registration."}:mcpEvaluationLifecycle(),
    evidence_contract_tool:"are_get_evidence_contract",capture_tool:manual?null:"are_capture_readonly",private:true,
+   retest_guidance:task.plan?.retest_of?{previous:task.plan.retest_of,instruction:"Preserve the previous receipt and original evidence as historical context. Reattach original redacted artifacts with their hashes and provenance when relevant; capture_id is task-scoped and cannot be reused. Collect fresh native observations and independent oracles for the current revision, ingress and authorization. Do not inherit verdicts automatically."}:null,
    authorization_request_tool:"are_request_authorization",
    authorization_status_tool:"are_get_authorization_status",
    test_plan:manual?{risk_level:"UNKNOWN",estimated_minutes:null,phases:native?["INSPECT_SCOPE","COLLECT_NATIVE_EVIDENCE","VALIDATE","SUBMIT"]:["DISCOVERY","AUTH","TOOLS","REPRODUCE","REPORT"],stop_rules:["No unapproved external effects or credential exposure","Do not infer readiness outside the authorized task scope"]}:(await import("./pipeline-service.mjs")).estimatePlan(Number(task.plan?.declared_tool_count||0),task.plan?.auth_mode||"UNKNOWN",task.plan?.risk_level||"LOW"),
@@ -232,6 +233,8 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    const requiresAuth=!native&&authRequired(hydrated,task.auth_mode);
    const authState=requiresAuth?await sql(AUTH_STATUS_SQL,[digest,task.id]):null;
    const handoff=requiresAuth?await sql(HANDOFF_STATUS_SQL,[digest,task.id]):null;
+   // Lineage is assigned by the server, not asserted by the assessor.
+   if(hydrated.report)hydrated.report={...hydrated.report,retest_of:task.plan?.retest_of??null};
    const result=preflightAssessment(hydrated,{
      taskId:task.id,captures:captureRows,authorization:authState,
      assigneeId:task.assignee_id,organization:task.assessor_organization,
@@ -328,6 +331,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
     integrity_readiness:preflight.readiness,integrity_metrics:preflight.metrics.semantic,
     safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
     provider_auth_handoff:preflight.provider_auth_handoff??null,
+    retest_of:task.plan?.retest_of??null,
     test_completion:{...preflight.completion,wall_clock_minutes:elapsed},
     evidence_artifacts:hydrated.evidence_artifacts,
     effect_observations:hydrated.effect_observations,
@@ -363,6 +367,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   return {status:200,data:{ok:true,submission_id:submitted.id,task_id:task.id,
     canonical_metrics:preflight.metrics,canonical_report:preflight.report_preview,
     test_completion:{...preflight.completion,wall_clock_minutes:elapsed},
+    retest_of:task.plan?.retest_of??null,
     server_elapsed_minutes:elapsed,reported_minutes:input.test_metadata.minutes_used,
     repository_key:submitted.repository_key,stage:submitted.state,
     safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
