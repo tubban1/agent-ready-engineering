@@ -189,7 +189,10 @@ test("Formal submit refuses unrecorded auth challenge; recorded legacy partial r
  assert.equal(stored.test_completion.status,"PARTIAL");
  assert.equal(stored.test_completion.authorization,"CHALLENGE_RECORDED");
  assert.equal(stored.provider_auth_handoff?.status,"HOST_UNSUPPORTED");
- assert.equal(stored.test_completion.tools_executed,0);
+ // Original calls to the inventory tool remain observed even when a separate gateway challenge blocks further testing.
+ assert.equal(stored.test_completion.tools_executed,1);
+ assert.equal(stored.test_completion.tools_authorization_denied,0);
+ assert.equal(stored.test_completion.provider_access_observation,"MIXED_RESPONSE_AND_DENIAL");
  assert.equal(stored.test_completion.total_tools,1);
  assert.equal(stored.test_metadata.duration.kind,"UNMEASURED");
  assert.equal(stored.test_metadata.server_observed_minutes>=0,true);

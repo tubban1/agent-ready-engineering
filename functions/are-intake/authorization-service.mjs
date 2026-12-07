@@ -1,3 +1,5 @@
+import {classifyAuthorizationDenial} from "./authorization-evidence.mjs";
+import {isRawCapture} from "./evaluation-contract-v55.mjs";
 // Legacy database decision=GRANTED records an auth challenge, not user consent.
 // Public API must not expose it as a successful provider authorization.
 export const AUTH_REQUEST_SQL=[
@@ -39,12 +41,8 @@ export function authRequired(payload,taskMode="UNKNOWN"){
  (payload?.tool_coverage||[]).some(x=>x?.status==="BLOCKED_AUTH")||
  (payload?.test_blockers||[]).some(x=>x?.cause==="OAUTH")||
  (payload?.evidence_artifacts||[]).some(x=>{
-  if(x?.kind!=="trace"||typeof x.content!=="string")return false;
-  try{
-   const raw=JSON.parse(x.content);
-   const error=JSON.stringify(raw?.response?.error||{});
-   return /missing[_ -]?(bearer[_ -]?)?token|unauthori[sz]ed|oauth|bearer|authentication.required|http.?401/i.test(error)
-  }catch{return false}
+  if(!isRawCapture(x,{method:"tools/call"}))return false;
+  try{return !!classifyAuthorizationDenial(JSON.parse(x.content))}catch{return false}
  });
 }
 export function authorizationCompletion(auth){

@@ -1,6 +1,6 @@
 import {randomBytes,createHash} from "node:crypto";
 import {nativeCriteria,nativeContract,NATIVE_PROTOCOL} from "./native-assessment.mjs";
-import {preflightAssessment,renderStructuredReport} from "./evidence-validation.mjs";
+import {preflightAssessment,renderStructuredReport,tally} from "./evidence-validation.mjs";
 import {EVIDENCE_PROTOCOL,v55EvidenceGuide,mcpEvaluationLifecycle,cleanupEligibility} from "./evaluation-contract-v55.mjs";
 import {CAPTURE_READ_SQL,captureReadOnly,validCaptureId} from "./capture-v5.mjs";
 import {AUTH_REQUEST_SQL,AUTH_STATUS_SQL,authRequired,authorizationRequestData} from "./authorization-service.mjs";
@@ -109,6 +109,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    evidence_schema:"are.assessment.result.v3",evidence_protocol:evidenceProtocol,
    evaluation_lifecycle:native?{phases:["READ_TASK","INSPECT_SCOPE","COLLECT_NATIVE_EVIDENCE","VALIDATE","SUBMIT"],note:"No MCP setup or fake MCP frames. Host authorization is separate from evaluation registration."}:mcpEvaluationLifecycle(),
    evidence_contract_tool:"are_get_evidence_contract",capture_tool:manual?null:"are_capture_readonly",private:true,
+   retest_guidance:task.plan?.retest_of?{previous:task.plan.retest_of,instruction:"Preserve the previous receipt and original evidence as historical context. Reattach original redacted artifacts with their hashes and provenance when relevant; capture_id is task-scoped and cannot be reused. Collect fresh native observations and independent oracles for the current revision, ingress and authorization. Do not inherit verdicts automatically."}:null,
    authorization_request_tool:"are_request_authorization",
    authorization_status_tool:"are_get_authorization_status",
    test_plan:manual?{risk_level:"UNKNOWN",estimated_minutes:null,phases:native?["INSPECT_SCOPE","COLLECT_NATIVE_EVIDENCE","VALIDATE","SUBMIT"]:["DISCOVERY","AUTH","TOOLS","REPRODUCE","REPORT"],stop_rules:["No unapproved external effects or credential exposure","Do not infer readiness outside the authorized task scope"]}:(await import("./pipeline-service.mjs")).estimatePlan(Number(task.plan?.declared_tool_count||0),task.plan?.auth_mode||"UNKNOWN",task.plan?.risk_level||"LOW"),
@@ -232,6 +233,8 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
    const requiresAuth=!native&&authRequired(hydrated,task.auth_mode);
    const authState=requiresAuth?await sql(AUTH_STATUS_SQL,[digest,task.id]):null;
    const handoff=requiresAuth?await sql(HANDOFF_STATUS_SQL,[digest,task.id]):null;
+   // Lineage is assigned by the server, not asserted by the assessor.
+   if(hydrated.report)hydrated.report={...hydrated.report,retest_of:task.plan?.retest_of??null};
    const result=preflightAssessment(hydrated,{
      taskId:task.id,captures:captureRows,authorization:authState,
      assigneeId:task.assignee_id,organization:task.assessor_organization,
@@ -240,7 +243,8 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
      authMode:payload?.test_metadata?.auth_mode==="OAUTH"?"OAUTH":task.auth_mode,
      baseValidate:validateSubmission,manualPlan:manual
    });
-   const hasUnfinishedProtectedTools=(hydrated.tool_coverage||[]).some(row=>row.status==="BLOCKED_AUTH")||
+   const hasUnfinishedProtectedTools=(result.metrics?.semantic?.native_authorization_denials||0)>0||
+     (hydrated.tool_coverage||[]).some(row=>row.status==="BLOCKED_AUTH")||
      (hydrated.agent_tasks||[]).some(row=>row.status==="BLOCKED_AUTH")||
      (hydrated.test_blockers||[]).some(row=>row.cause==="OAUTH");
    if(requiresAuth&&(hasUnfinishedProtectedTools||!((hydrated.tool_coverage||[]).some(x=>x.status==="PASS")))){
@@ -250,13 +254,24 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
        result.errors.push({path:"provider_auth_handoff",code:issue,
         message:"Authentication is not complete. A self-authored USER_DECLINED reference is not proof of a human choice. Open the actual provider consent/account page (metadata is not a login page); only host/provider failures supported by native evidence can finalize PARTIAL. Keep the task open when waiting for the user. Never send credentials to ARE."});
      }
+   }
+   if(requiresAuth){
+     const observation=result.metrics?.semantic?.provider_access_observation||"UNOBSERVED";
+     if(handoff?.outcome==="AUTHENTICATED"&&observation!=="NON_ERROR_RESPONSE_OBSERVED")
+       result.warnings.push({path:"provider_auth_handoff",code:"host_authentication_not_confirmed_by_native_access",
+        message:"The host-reported authentication outcome is not proof of usable provider access. Preserve the original handoff and observed denial or uncertainty."});
      result.provider_auth_handoff=handoff?{
        status:handoff.outcome,auth_scheme:handoff.auth_scheme,host_action:handoff.host_action,
        provider_url:handoff.provider_url,source_url:handoff.source_url,
        host_action_ref:handoff.host_action_ref,outcome_ref:handoff.outcome_ref,
        started_at:handoff.started_at,finished_at:handoff.finished_at,
-       evidence_level:"AGENT_HOST_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}:{status:"NOT_STARTED"};
+       evidence_level:"AGENT_HOST_REPORTED_NOT_INDEPENDENTLY_ATTESTED",
+       provider_access_observation:observation,authorization_verified:false}:{status:"NOT_STARTED",
+       provider_access_observation:observation,authorization_verified:false};
+     if(result.report_preview)result.report_preview+="\n\n**Host-reported handoff:** "+result.provider_auth_handoff.status+
+       "; **native access observation:** "+observation+". Neither proves user consent or granted credential scope.";
    }
+   if(!result.valid&&result.metrics?.workflow)result.metrics.workflow.evidence="INVALID";
    const observed=Math.max(0,Math.round((Date.now()-new Date(task.created_at).getTime())/60000));
    result.server_elapsed_minutes=Number.isFinite(observed)?observed:null;
    if(Number.isInteger(payload?.test_metadata?.minutes_used)&&Number.isFinite(observed)&&
@@ -280,13 +295,12 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   if(!receipt)return {status:404,data:{ok:false,receipt:null,private:true,public_release_authorized:false}};
   const stored={repository_key:task.repository_key,report:receipt.report||{},agent_tasks:receipt.agent_tasks||[],
    tool_coverage:receipt.report?.tool_coverage||[],source_binding:receipt.source_binding||{}};
-  const counts=(rows)=>{const out={PASS:0,FAIL:0,NOT_APPLICABLE:0,NOT_TESTED:0,UNKNOWN:0};
-    for(const x of rows)if(Object.hasOwn(out,x.status))out[x.status]++;return out};
   const toolRows=stored.tool_coverage;
-  const metrics={criteria:counts(stored.report.findings||[]),tools:counts(toolRows),
+  const metrics={criteria:tally(stored.report.findings||[]),tools:tally(toolRows),
+   completion:stored.report.test_completion||null,semantic:stored.report.integrity_metrics||null,
    discovered_tools:toolRows.length,blocked:toolRows.filter(x=>x.status?.startsWith("BLOCKED")).length,
    agent_tasks:stored.agent_tasks.length,
-   verified_agent_tasks:stored.agent_tasks.filter(x=>x.authorized&&x.oracle_verified===true&&["PASS","FAIL"].includes(x.status)).length};
+   verified_agent_tasks:stored.report.mode==="ARE_INDEPENDENT"?stored.agent_tasks.filter(x=>x.authorized&&x.oracle_verified===true&&["PASS","FAIL"].includes(x.status)).length:0};
   const cleanReceipt={...receipt};
   delete cleanReceipt.report;delete cleanReceipt.agent_tasks;delete cleanReceipt.source_binding;
   return {status:200,data:{ok:true,receipt:cleanReceipt,canonical_metrics:metrics,
@@ -317,6 +331,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
     integrity_readiness:preflight.readiness,integrity_metrics:preflight.metrics.semantic,
     safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
     provider_auth_handoff:preflight.provider_auth_handoff??null,
+    retest_of:task.plan?.retest_of??null,
     test_completion:{...preflight.completion,wall_clock_minutes:elapsed},
     evidence_artifacts:hydrated.evidence_artifacts,
     effect_observations:hydrated.effect_observations,
@@ -352,6 +367,7 @@ export async function taskAgentAction(path,req,sql,{validateSubmission,githubVer
   return {status:200,data:{ok:true,submission_id:submitted.id,task_id:task.id,
     canonical_metrics:preflight.metrics,canonical_report:preflight.report_preview,
     test_completion:{...preflight.completion,wall_clock_minutes:elapsed},
+    retest_of:task.plan?.retest_of??null,
     server_elapsed_minutes:elapsed,reported_minutes:input.test_metadata.minutes_used,
     repository_key:submitted.repository_key,stage:submitted.state,
     safety_review:preflight.safety_review,workflow:preflight.metrics.workflow,
