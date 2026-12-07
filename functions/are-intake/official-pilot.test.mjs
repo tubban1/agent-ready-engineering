@@ -155,5 +155,7 @@ test("official formal endpoint requires the user's own browser session, same ori
 test("Official formal retest has server-derived lineage and requires a review decision after submission",()=>{
  assert.match(PILOT_FORMAL_SQL,/retest_of/);
  assert.match(PILOT_FORMAL_SQL,/latest\.decision=\x27NEEDS_RETEST\x27/);
- assert.match(PILOT_FORMAL_SQL,/sub\.task_id=prev\.id/);
+ assert.match(PILOT_FORMAL_SQL,/prior_task\.repository_key='official\/'\|\|o\.slug/);
+ assert.match(PILOT_FORMAL_SQL,/CASE WHEN latest\.decision=\x27NEEDS_RETEST\x27/);
+ assert.match(PILOT_FORMAL_SQL,/latest ON TRUE WHERE/);
 });

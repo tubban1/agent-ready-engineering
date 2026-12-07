@@ -244,7 +244,9 @@ test("Production DB state constraint admits V5.1 READY_FOR_REVIEW while preservi
 test("Repository task issuance keeps review-authorized retest lineage in immutable plan",()=>{
  for(const query of [Q.ISSUE,Q.PUBLIC_CLAIM]){
   assert.match(query,/\x27retest_of\x27/);
-  assert.match(query,/latest\.decision=\x27NEEDS_RETEST\x27/);
+  assert.match(query,/CASE WHEN latest\.decision=\x27NEEDS_RETEST\x27/);
+  assert.match(query,/latest ON TRUE WHERE/);
+  assert.match(query,/ORDER BY r\.created_at DESC,r\.id DESC LIMIT 1/);
   assert.match(query,/t\.cohort_id=p\.cohort_id AND t\.repository_key=p\.repository_key/);
  }
 });

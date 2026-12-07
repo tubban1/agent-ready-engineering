@@ -523,6 +523,8 @@ function checkToolRow(row,i,refs,issue,raw){
   }
   if(row.status==="FAIL"){
    const r=resultResponse(refs.get(row.trace_ref));
+   if(authorizationError(refs.get(row.trace_ref)))
+    issue(path+".status","authorization_denial_not_product_failure","A native authorization denial alone does not establish a product defect. Record BLOCKED_AUTH and preserve the original trace; assess any independently demonstrated authorization design defect against its applicable criterion.");
    if(r&&!rawError(r)&&!semanticOracle(refs.get(row.oracle_ref),refs,raw.endpoint))
     issue(path+".status","failure_not_observed",
      "FAIL needs actual native MCP error OR a substantive external oracle showing the wrong business result; a successful call is not proof of failure.");

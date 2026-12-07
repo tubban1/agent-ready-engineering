@@ -1025,6 +1025,9 @@ test("Provider policy denial counts an actual attempted tool without claiming se
  assert.match(r.report_preview,/BLOCKED_AUTH \| NOT_ASSESSED \| Total/);
  assert.match(r.report_preview,/\*\*Completion:\*\* PARTIAL/);
  assert.doesNotMatch(r.report_preview,/UNDETERMINED|\\n\\n\*\*Testing completion/);
+ p.tool_coverage[1].status="FAIL";
+ assert.ok(preflightAssessment(p,cfg).errors.some(x=>x.code==="authorization_denial_not_product_failure"));
+ p.tool_coverage[1].status="BLOCKED_AUTH";
  p.tool_coverage[1].blocking_scope="ENDPOINT";
  assert.ok(preflightAssessment(p,cfg).errors.some(x=>x.code==="auth_scope_not_gateway_wide"));
  p.tool_coverage[1].status="NOT_TESTED";
