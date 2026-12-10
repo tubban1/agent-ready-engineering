@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fail-closed prebuild guard for published ARE case bytes.
-// No network or credentials. Both GitHub CI and Vercel build call this script.
+// No network or credentials. Both GitHub CI and production build call this script.
 // New public cases need a separately reviewed v2 release authorization before
 // this guard can be extended; this script intentionally does not accept a flag.
 import { createHash } from 'node:crypto';

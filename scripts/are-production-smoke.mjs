@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 const origin='https://are.world2.co';
 const expectedCommit=process.argv[2];
 assert.match(expectedCommit??'',/^[0-9a-f]{40}$/,'Provide the verified production commit SHA');
+const forbiddenBrand=/vercel/i;
+const assertPublicIdentity=(body, label)=>assert.doesNotMatch(body,forbiddenBrand,label+" exposes deployment-provider identity");
 const local=JSON.parse(readFileSync(new URL('../public/are-metadata.json',import.meta.url),'utf8'));
 const scope=JSON.parse(readFileSync(new URL('../data/are-target-scope.v1.json',import.meta.url),'utf8'));
 const spec=JSON.parse(readFileSync(new URL('../data/are-specification.v1.json',import.meta.url),'utf8'));
@@ -22,6 +24,7 @@ async function rpc(method,params={},modern=true,extra={},expectedStatus=200){
   assert.equal(res.status,expectedStatus,method+' status');
   if(expectedStatus!==200)return;
   const raw=await res.text();
+  assertPublicIdentity(raw,method);
   const payload=res.headers.get('content-type')?.includes('text/event-stream')?JSON.parse(raw.split(/\r?\n/).filter(s=>s.startsWith('data: ')).at(-1).slice(6)):JSON.parse(raw);
   assert.equal(payload.id,id,'response ID');
   assert.ok(!payload.error,method+' JSON-RPC error');
@@ -39,6 +42,13 @@ const metadata=await fetch(origin+'/are-metadata.json',{redirect:'error',cache:'
 assert.equal(metadata.status,200);
 assert.deepEqual(await metadata.json(),local,'live metadata drift');
 console.log('PASS website metadata');
+for(const path of ['/','/evaluations/','/tasks/','/evaluations/app.js','/evaluations/i18n.js']){
+  const response=await fetch(origin+path,{redirect:'follow',signal:AbortSignal.timeout(15000)});
+  assert.equal(response.status,200,path);
+  assertPublicIdentity(await response.text(),path);
+  assertPublicIdentity(response.url,path+' destination');
+}
+console.log('PASS canonical public pages and client assets');
 const legacy=await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'are-production-smoke',version:'1'}},false);
 assert.equal(legacy.serverInfo.name,'are');
 const discover=await rpc('server/discover');

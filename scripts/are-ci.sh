@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared release gate. Invoked by GitHub Actions and Vercel's build command.
+# Shared release gate. Invoked by GitHub Actions and the production build command.
 # Dependencies are installed from the same lockfile before invocation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,6 +11,7 @@ python3 --version
 step "Specification, bilingual catalog, archives" python3 scripts/are_specification.py check
 step "Research tooling" python3 -m unittest discover -s scripts -p test_are_specification.py
 step "Historical case safety" node scripts/are_release_gate.mjs
+step "Public service identity" node --test scripts/public-service-identity.test.mjs
 step "Publication gate regression" node --test scripts/test_are_release_gate.mjs
 step "Current MCP criteria" node scripts/sync-are-criteria.mjs --check
 step "Native profile" node scripts/sync-native-assessment.mjs --check
