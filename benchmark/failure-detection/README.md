@@ -58,3 +58,6 @@ Use a new output directory per execution. Each attempt produces application trac
 Preregister the target population, hypothesis, minimum practical effect, randomized/counterbalanced allocation, paired/clustered analysis, sample size and negative-result policy per [ARE-S07](../../specification/03-assessment/ARE-S07-empirical-validation.md). Run all explicit conditions under at least two pinned model/host configurations with randomized matched trials and held-out data sizes, IDs and predicates. Report uncertainty and missingness; do not make general or causal claims from a single pilot. Expand to explicit fault injections (silent fallback, ambiguous commit, authorization interruption and schema drift) as distinct experiment families. Do not silently change current MCP-L2-X1/X2 until a reviewed profile revision is justified by evidence.
 
 No public reports, assessment tasks, credentials, production data or external business effects are used by the fixture. This is an offline research tool, not a public evaluation endpoint.
+
+## Exploratory pilot
+See [the initial real-agent pilot](results/PILOT-2026-12-10.md) and replayable synthetic observations. The pilot is not a new criterion or a third-party certification.
