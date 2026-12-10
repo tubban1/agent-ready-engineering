@@ -24,4 +24,4 @@ The old `arei_` invitation model, tester draw API, associated UI and empty `priv
 - Real MCP calls succeed until the task is VERIFIED, revoked or expired, then deny access. Token never accesses Owner API or another project's evaluation.
 - Data recorded in private Neon, owner verification queue, publication draft approved manually only; no third-party reviews or project owner emails are automatically published/sent.
 - Node API, MCP protocol, evaluator tests and public release gate pass; production E2E includes issue, checkpoint, submit, receipt, verify/consume and revoked rejection; QA records cleaned safely.
-- Merge to main, Vercel production READY and temporary worktree/branch cleanup, while preserving unrelated open PR worktrees and user research files.
+- Merge to main, production deployment READY and temporary worktree/branch cleanup, while preserving unrelated open PR worktrees and user research files.
