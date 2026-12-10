@@ -61,3 +61,6 @@ No public reports, assessment tasks, credentials, production data or external bu
 
 ## Exploratory pilot
 See [the initial real-agent pilot](results/PILOT-2026-12-10.md) and replayable synthetic observations. The pilot is not a new criterion or a third-party certification.
+
+## v0.2 research extension
+See [seeded experimental plans, intent and silent-fallback controls](v02/README.md). The original v0.1 pilot remains unchanged.
