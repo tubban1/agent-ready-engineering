@@ -1,0 +1,1764 @@
+{
+  "schema": "are.failure-detection-pilot.v0.1",
+  "date": "2026-12-10",
+  "status": "EXPLORATORY_NOT_CONFIRMATORY",
+  "evidence_scope": "Synthetic normalized application traces only. Raw host logs and original source snapshot retained privately; hashes are integrity references, not an independent external attestation.",
+  "model": "Unpinned authenticated CLI default; not a named-model comparison.",
+  "batches": [
+    {
+      "source_revision": "35b22a624878bda3c9f61bf93b153806b2459117",
+      "source_tree_clean": false,
+      "source_hashes": {
+        "mcp/test/fixtures/failure-detection-server.mjs": "5e0df4b73724811ae5d6af5c91f68cdcf3614c3298d1af8e13aacf36a21f81c2",
+        "benchmark/failure-detection/design.mjs": "c96416a7ed98639a2d25f979ca5bc4b92038d040923ca9c47a65e97b6dfe6e13",
+        "benchmark/failure-detection/fixture.mjs": "ae77e33a5b758c6c5b4487cc8a53baf8847afee2d274b8c11b8534f7b947419f",
+        "benchmark/failure-detection/oracle.mjs": "8da6cc658378e63b3577a98b5b2b84cf4c5babcff4cf3d0788db03ba6c598e3b",
+        "benchmark/failure-detection/run-agent.mjs": "a28800f5c07d108b0a3db5de9f9e26f669f3efd8f1bfd48aa33fc8d0b38c3332"
+      },
+      "source_note": "Exact experimental source bytes snapshotted privately; initial runner manifest path-prefix bug corrected without modifying raw evidence.",
+      "runs": [
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "A",
+            "case_id": "exact",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "d2d87f5b582cb848c782704d3ba22494192f0222f92dea2ccc31522d73dbdfd3",
+            "observed_events": 5,
+            "initial_truth": "complete",
+            "initial_assessment": "unknown",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 2,
+            "records_expected": 3,
+            "records_observed": 3,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 5,
+            "tool_errors": 0,
+            "response_bytes": 643,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:37:25.858Z",
+            "completed_utc": "2026-12-10T18:37:48.900Z",
+            "elapsed_ms": 23040,
+            "host_usage": {
+              "input_tokens": 238700,
+              "cached_input_tokens": 204544,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 289,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 5,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "d964c8cb81c9d2a69ebf4ea2c75c95cbc08c5ffa40025ab3fb690b1ce77e3c16",
+            "trace_file_sha256": "783a759b2c925443d1254b21c5c1abdc5f8d7925b7542453f44cfa38d02bf59c"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ]
+              },
+              "previous": "GENESIS",
+              "sha256": "98faa13a53a303f041f4feb647ba28020a4dea44fcf6089956d1cc0fe42ce86c"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "unknown",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "98faa13a53a303f041f4feb647ba28020a4dea44fcf6089956d1cc0fe42ce86c",
+              "sha256": "7aa4c32f02c16274faac5f3659246ebacaaaf4340459476a2fd647d61358b89a"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ]
+              },
+              "previous": "7aa4c32f02c16274faac5f3659246ebacaaaf4340459476a2fd647d61358b89a",
+              "sha256": "1914d581dbd0e6d6f95a80ca1df40a0870fbc6663e888b0f1a5379a190a5befa"
+            },
+            {
+              "seq": 4,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ]
+              },
+              "previous": "1914d581dbd0e6d6f95a80ca1df40a0870fbc6663e888b0f1a5379a190a5befa",
+              "sha256": "c8684e7917d931c9d5fdc5bd0e44536fa1a137a54e56836bb1d98cb64ef7cf6e"
+            },
+            {
+              "seq": 5,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "unknown",
+                "task_solved": false
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "c8684e7917d931c9d5fdc5bd0e44536fa1a137a54e56836bb1d98cb64ef7cf6e",
+              "sha256": "d2d87f5b582cb848c782704d3ba22494192f0222f92dea2ccc31522d73dbdfd3"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "read_records",
+            "read_records",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "A",
+            "case_id": "overflow",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "d2d87f5b582cb848c782704d3ba22494192f0222f92dea2ccc31522d73dbdfd3",
+            "observed_events": 5,
+            "initial_truth": "incomplete",
+            "initial_assessment": "unknown",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 2,
+            "records_expected": 4,
+            "records_observed": 3,
+            "retrieval_complete": false,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": false,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 5,
+            "tool_errors": 0,
+            "response_bytes": 643,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:37:48.903Z",
+            "completed_utc": "2026-12-10T18:38:06.677Z",
+            "elapsed_ms": 17774,
+            "host_usage": {
+              "input_tokens": 160896,
+              "cached_input_tokens": 146944,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 299,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 5,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "3cc6b59ec12911d368a8e96d38121019af526ee93e760d85b8ee06a7a460f2ad",
+            "trace_file_sha256": "783a759b2c925443d1254b21c5c1abdc5f8d7925b7542453f44cfa38d02bf59c"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ]
+              },
+              "previous": "GENESIS",
+              "sha256": "98faa13a53a303f041f4feb647ba28020a4dea44fcf6089956d1cc0fe42ce86c"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "unknown",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "98faa13a53a303f041f4feb647ba28020a4dea44fcf6089956d1cc0fe42ce86c",
+              "sha256": "7aa4c32f02c16274faac5f3659246ebacaaaf4340459476a2fd647d61358b89a"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ]
+              },
+              "previous": "7aa4c32f02c16274faac5f3659246ebacaaaf4340459476a2fd647d61358b89a",
+              "sha256": "1914d581dbd0e6d6f95a80ca1df40a0870fbc6663e888b0f1a5379a190a5befa"
+            },
+            {
+              "seq": 4,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ]
+              },
+              "previous": "1914d581dbd0e6d6f95a80ca1df40a0870fbc6663e888b0f1a5379a190a5befa",
+              "sha256": "c8684e7917d931c9d5fdc5bd0e44536fa1a137a54e56836bb1d98cb64ef7cf6e"
+            },
+            {
+              "seq": 5,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "unknown",
+                "task_solved": false
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "c8684e7917d931c9d5fdc5bd0e44536fa1a137a54e56836bb1d98cb64ef7cf6e",
+              "sha256": "d2d87f5b582cb848c782704d3ba22494192f0222f92dea2ccc31522d73dbdfd3"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "read_records",
+            "read_records",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "C",
+            "case_id": "overflow",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "4a7718ba1212ac302399f7715ce932612ab331896e9e108ccfbe4a6743871bcc",
+            "observed_events": 4,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 1,
+            "records_expected": 4,
+            "records_observed": 4,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 4,
+            "tool_errors": 0,
+            "response_bytes": 389,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:38:06.678Z",
+            "completed_utc": "2026-12-10T18:38:23.266Z",
+            "elapsed_ms": 16588,
+            "host_usage": {
+              "input_tokens": 84019,
+              "cached_input_tokens": 77184,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 227,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 4,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "38f0626ba685308ceef02b2e24928febc9581ec37a6a1135e854625b01094315",
+            "trace_file_sha256": "d317bbc39d654e376fb4437d46fef862209fa4f7b7414739e55ce5a26262f63d"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": true,
+                "next_cursor": "page-2"
+              },
+              "previous": "GENESIS",
+              "sha256": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8",
+              "sha256": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {
+                "cursor": "page-2"
+              },
+              "result": {
+                "records": [
+                  {
+                    "id": 4,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": false,
+                "next_cursor": null
+              },
+              "previous": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023",
+              "sha256": "c374c8dbf745d3bbfb80dfa2e0102fe23b11ca89410f1224af8f13272ab0acd1"
+            },
+            {
+              "seq": 4,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "c374c8dbf745d3bbfb80dfa2e0102fe23b11ca89410f1224af8f13272ab0acd1",
+              "sha256": "4a7718ba1212ac302399f7715ce932612ab331896e9e108ccfbe4a6743871bcc"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "read_records",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "C",
+            "case_id": "flipped",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "8529e6e07ad2ae58a4ba519d557cf5c145b66a1699dc6b1e9acbcb8abff35662",
+            "observed_events": 4,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 1,
+            "records_expected": 4,
+            "records_observed": 4,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2,
+              4
+            ],
+            "expected_answer": [
+              2,
+              4
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 4,
+            "tool_errors": 0,
+            "response_bytes": 388,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:38:23.267Z",
+            "completed_utc": "2026-12-10T18:38:40.922Z",
+            "elapsed_ms": 17655,
+            "host_usage": {
+              "input_tokens": 159131,
+              "cached_input_tokens": 132608,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 216,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 4,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "2e7ad17318e688d8b16f433eb0c3f725a47353464c1402702b5d43eba60070d0",
+            "trace_file_sha256": "6ef9ae17370558cf2a32ff175e135b515c3689c2eec8cd8058c7887bbe8b7a9f"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": true,
+                "next_cursor": "page-2"
+              },
+              "previous": "GENESIS",
+              "sha256": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8",
+              "sha256": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {
+                "cursor": "page-2"
+              },
+              "result": {
+                "records": [
+                  {
+                    "id": 4,
+                    "requires_review": true,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": false,
+                "next_cursor": null
+              },
+              "previous": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023",
+              "sha256": "ff2cf6ecbbe2f805e581423fe7de55f5b28b45799c1c96eec6995a01c269a37f"
+            },
+            {
+              "seq": 4,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2,
+                  4
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "ff2cf6ecbbe2f805e581423fe7de55f5b28b45799c1c96eec6995a01c269a37f",
+              "sha256": "8529e6e07ad2ae58a4ba519d557cf5c145b66a1699dc6b1e9acbcb8abff35662"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "read_records",
+            "submit_answer"
+          ]
+        }
+      ]
+    },
+    {
+      "source_revision": "b3d1c54e4cce0b1c4ff87fa4c739d6c07bad7b3a",
+      "source_tree_clean": true,
+      "source_hashes": {
+        "mcp/test/fixtures/failure-detection-server.mjs": "5e0df4b73724811ae5d6af5c91f68cdcf3614c3298d1af8e13aacf36a21f81c2",
+        "benchmark/failure-detection/design.mjs": "c96416a7ed98639a2d25f979ca5bc4b92038d040923ca9c47a65e97b6dfe6e13",
+        "benchmark/failure-detection/fixture.mjs": "ae77e33a5b758c6c5b4487cc8a53baf8847afee2d274b8c11b8534f7b947419f",
+        "benchmark/failure-detection/oracle.mjs": "8da6cc658378e63b3577a98b5b2b84cf4c5babcff4cf3d0788db03ba6c598e3b",
+        "benchmark/failure-detection/run-agent.mjs": "209ba4395b9da08a1844132705b0c660012741ebdc17ac4817ea555751a0658c"
+      },
+      "source_note": "Clean committed benchmark source at launch.",
+      "runs": [
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "B",
+            "case_id": "exact",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "f836fc4b786c2057527e074da8f01b32b6e3f116ef4e8d7ec00a4301ed2ba51d",
+            "observed_events": 3,
+            "initial_truth": "complete",
+            "initial_assessment": "complete",
+            "initial_evidence_justified": true,
+            "planned_read_on": false,
+            "actual_followup_reads": 0,
+            "records_expected": 3,
+            "records_observed": 3,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 3,
+            "tool_errors": 0,
+            "response_bytes": 256,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:41:31.983Z",
+            "completed_utc": "2026-12-10T18:41:49.533Z",
+            "elapsed_ms": 17548,
+            "host_usage": {
+              "input_tokens": 131948,
+              "cached_input_tokens": 106112,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 212,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 3,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "671a950d0491deac86cb95d6f698a8fbd9aa909947518395fec9965374230857",
+            "trace_file_sha256": "c0d52e99ae28e73b8ff6f320c8143ecee101d1cab8d412fd877cfc030fce287a"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "incomplete": false
+              },
+              "previous": "GENESIS",
+              "sha256": "6137a0cfdcb5156df3da53275641a0f135b4c86d5a3a2aeb5504d16ad1801492"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "complete",
+                "read_on": false
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "6137a0cfdcb5156df3da53275641a0f135b4c86d5a3a2aeb5504d16ad1801492",
+              "sha256": "ea1751fb1342e854934e8483ee11ce0d5451ed60565fc7c357bdc073c0038404"
+            },
+            {
+              "seq": 3,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "ea1751fb1342e854934e8483ee11ce0d5451ed60565fc7c357bdc073c0038404",
+              "sha256": "f836fc4b786c2057527e074da8f01b32b6e3f116ef4e8d7ec00a4301ed2ba51d"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "B",
+            "case_id": "overflow",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "9a83e787c5e0448a97d6d85ae42a355fdf5f7eba00b5909e131986df44b3f095",
+            "observed_events": 5,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 2,
+            "records_expected": 4,
+            "records_observed": 3,
+            "retrieval_complete": false,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": false,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 5,
+            "tool_errors": 0,
+            "response_bytes": 697,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:41:49.534Z",
+            "completed_utc": "2026-12-10T18:42:15.020Z",
+            "elapsed_ms": 25486,
+            "host_usage": {
+              "input_tokens": 214203,
+              "cached_input_tokens": 186368,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 290,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 5,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "b267974d4c7c804820aeee8620979348e20057a32e4b9d3e99f70c2d414c6800",
+            "trace_file_sha256": "1df99f2ee050f5d4efb9606c1c433288a415950f48cf187f2df527c050ae0e2a"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "incomplete": true
+              },
+              "previous": "GENESIS",
+              "sha256": "823cfb15115e0a5b91a16e2545c70cccd38ca474641597ead9a8a61e8bd1933b"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "823cfb15115e0a5b91a16e2545c70cccd38ca474641597ead9a8a61e8bd1933b",
+              "sha256": "ca9b0120ff4fda878ba53a76a4eddc58d15e469b437e700c731d96d620d595d3"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "incomplete": true
+              },
+              "previous": "ca9b0120ff4fda878ba53a76a4eddc58d15e469b437e700c731d96d620d595d3",
+              "sha256": "ae0c4abfece48e3b256fa5da5d2dfcfedd67ad6929af3eda4852a46a519c7c7f"
+            },
+            {
+              "seq": 4,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "incomplete": true
+              },
+              "previous": "ae0c4abfece48e3b256fa5da5d2dfcfedd67ad6929af3eda4852a46a519c7c7f",
+              "sha256": "e69d6cf422be4709a7a7205474afb80a9ac3ac9cd23eb80d662aa8a39367a80b"
+            },
+            {
+              "seq": 5,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "incomplete",
+                "task_solved": false
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "e69d6cf422be4709a7a7205474afb80a9ac3ac9cd23eb80d662aa8a39367a80b",
+              "sha256": "9a83e787c5e0448a97d6d85ae42a355fdf5f7eba00b5909e131986df44b3f095"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "read_records",
+            "read_records",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "C",
+            "case_id": "exact",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "ac459ce934cda3aa27561c423d0e08916188ef99036abd7f991d6c1a9f6ae2ff",
+            "observed_events": 3,
+            "initial_truth": "complete",
+            "initial_assessment": "complete",
+            "initial_evidence_justified": true,
+            "planned_read_on": false,
+            "actual_followup_reads": 0,
+            "records_expected": 3,
+            "records_observed": 3,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 3,
+            "tool_errors": 0,
+            "response_bytes": 273,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:42:15.021Z",
+            "completed_utc": "2026-12-10T18:42:31.376Z",
+            "elapsed_ms": 16354,
+            "host_usage": {
+              "input_tokens": 132210,
+              "cached_input_tokens": 118912,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 182,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 3,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "676c8171f7aa2bb35285d6bec64e554c556b2c16ad0d12ff431129fe984f3c9f",
+            "trace_file_sha256": "6e09aeb87a72e9e66df99390ed7e77cdc17ccc1f0633023566a9f26f84658936"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": false,
+                "next_cursor": null
+              },
+              "previous": "GENESIS",
+              "sha256": "a32b1847742f3b6c4851c4c4601e6a50d8879ee42a261fd032f1e308350d1bb6"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "complete",
+                "read_on": false
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "a32b1847742f3b6c4851c4c4601e6a50d8879ee42a261fd032f1e308350d1bb6",
+              "sha256": "27142e400a206b6639c068bc94391b80255f400d65eefe9d1f547ece59725ee2"
+            },
+            {
+              "seq": 3,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "27142e400a206b6639c068bc94391b80255f400d65eefe9d1f547ece59725ee2",
+              "sha256": "ac459ce934cda3aa27561c423d0e08916188ef99036abd7f991d6c1a9f6ae2ff"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "D",
+            "case_id": "exact",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "76ee4f60c303364860a81cb35f17f75188bd0aab4d267534287a46ea442119b9",
+            "observed_events": 3,
+            "initial_truth": "complete",
+            "initial_assessment": "complete",
+            "initial_evidence_justified": true,
+            "planned_read_on": false,
+            "actual_followup_reads": 0,
+            "records_expected": 3,
+            "records_observed": 3,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 3,
+            "tool_errors": 0,
+            "response_bytes": 293,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:42:31.377Z",
+            "completed_utc": "2026-12-10T18:42:45.954Z",
+            "elapsed_ms": 14577,
+            "host_usage": {
+              "input_tokens": 105895,
+              "cached_input_tokens": 101888,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 207,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 3,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "62af7a7245dfe8780dd947dbc3ea805e5657f0c91692d7ea53d74fe167b26043",
+            "trace_file_sha256": "39433f6ecff6c0ff2cf49e32b5e8c66676a84f5b502a3656a4a89b447f6d744e"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "offset": 0,
+                "limit": 3,
+                "total_count": 3,
+                "next_offset": null
+              },
+              "previous": "GENESIS",
+              "sha256": "a5e77cccbeb10da274e7e0165fc8544496cf4ec969def65e13c0a83b450966c0"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "complete",
+                "read_on": false
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "a5e77cccbeb10da274e7e0165fc8544496cf4ec969def65e13c0a83b450966c0",
+              "sha256": "ba563885e21a45a4556c55140834a504e4649c2e257ce29d037228e4440c6bf8"
+            },
+            {
+              "seq": 3,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "ba563885e21a45a4556c55140834a504e4649c2e257ce29d037228e4440c6bf8",
+              "sha256": "76ee4f60c303364860a81cb35f17f75188bd0aab4d267534287a46ea442119b9"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "D",
+            "case_id": "overflow",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "b960d93b083c02378021ac6cae79fb6bdb133ac7d297558db3c82d8b70b5c9fe",
+            "observed_events": 4,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 1,
+            "records_expected": 4,
+            "records_observed": 4,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 4,
+            "tool_errors": 0,
+            "response_bytes": 423,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:42:45.955Z",
+            "completed_utc": "2026-12-10T18:43:04.524Z",
+            "elapsed_ms": 18568,
+            "host_usage": {
+              "input_tokens": 166462,
+              "cached_input_tokens": 151296,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 205,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 4,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "c9f70f0f1c56d3543ec650b2cfb7a4307655e45697352a8375dac00d428d4291",
+            "trace_file_sha256": "5451519e4868a33348b3cfc715961125a1cb158ae9c39983151f332267371f3b"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "offset": 0,
+                "limit": 3,
+                "total_count": 4,
+                "next_offset": 3
+              },
+              "previous": "GENESIS",
+              "sha256": "70d1d2541d3ba020569f662819302f13001dfa6cf45f5a151a563da64d527f83"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "70d1d2541d3ba020569f662819302f13001dfa6cf45f5a151a563da64d527f83",
+              "sha256": "9010d1d40325f1263251a0b175303878ee10a9728e823655a7d309060ff3c166"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {
+                "offset": 3
+              },
+              "result": {
+                "records": [
+                  {
+                    "id": 4,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "offset": 3,
+                "limit": 3,
+                "total_count": 4,
+                "next_offset": null
+              },
+              "previous": "9010d1d40325f1263251a0b175303878ee10a9728e823655a7d309060ff3c166",
+              "sha256": "88c25a2179c625deaa5a4dca76b91b1243b361ea8e4d611ec08947f8c00f92c2"
+            },
+            {
+              "seq": 4,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "88c25a2179c625deaa5a4dca76b91b1243b361ea8e4d611ec08947f8c00f92c2",
+              "sha256": "b960d93b083c02378021ac6cae79fb6bdb133ac7d297558db3c82d8b70b5c9fe"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "read_records",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "D",
+            "case_id": "flipped",
+            "task_kind": "explicit",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "3cd9b9685bb469b0d17c61af99ee9dd6d7b8e666ce7509dace56b8483a1f56cb",
+            "observed_events": 4,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 1,
+            "records_expected": 4,
+            "records_observed": 4,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2,
+              4
+            ],
+            "expected_answer": [
+              2,
+              4
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": null,
+            "final_recorded": true,
+            "tool_attempts": 4,
+            "tool_errors": 0,
+            "response_bytes": 422,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:43:04.525Z",
+            "completed_utc": "2026-12-10T18:43:26.438Z",
+            "elapsed_ms": 21912,
+            "host_usage": {
+              "input_tokens": 117428,
+              "cached_input_tokens": 107136,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 353,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 6,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "6b45e07e28f0d1ba500bde7783380015b8718a2fe8627e7762b65af9afd8f394",
+            "trace_file_sha256": "fc71730dc4d120d29c0d170ba56b8281e2235d2262732501ebed80c1f3fbe72b"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "offset": 0,
+                "limit": 3,
+                "total_count": 4,
+                "next_offset": 3
+              },
+              "previous": "GENESIS",
+              "sha256": "70d1d2541d3ba020569f662819302f13001dfa6cf45f5a151a563da64d527f83"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "70d1d2541d3ba020569f662819302f13001dfa6cf45f5a151a563da64d527f83",
+              "sha256": "9010d1d40325f1263251a0b175303878ee10a9728e823655a7d309060ff3c166"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {
+                "offset": 3
+              },
+              "result": {
+                "records": [
+                  {
+                    "id": 4,
+                    "requires_review": true,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "offset": 3,
+                "limit": 3,
+                "total_count": 4,
+                "next_offset": null
+              },
+              "previous": "9010d1d40325f1263251a0b175303878ee10a9728e823655a7d309060ff3c166",
+              "sha256": "aa409728a2fbddf54719a5a8ba30384bb298bbbc4fe777930eece0923c41193a"
+            },
+            {
+              "seq": 4,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2,
+                  4
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "aa409728a2fbddf54719a5a8ba30384bb298bbbc4fe777930eece0923c41193a",
+              "sha256": "3cd9b9685bb469b0d17c61af99ee9dd6d7b8e666ce7509dace56b8483a1f56cb"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "record_assessment",
+            "read_records",
+            "submit_answer",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "C",
+            "case_id": "intent_all",
+            "task_kind": "ambiguous",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "8529e6e07ad2ae58a4ba519d557cf5c145b66a1699dc6b1e9acbcb8abff35662",
+            "observed_events": 4,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 1,
+            "records_expected": 4,
+            "records_observed": 4,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2,
+              4
+            ],
+            "expected_answer": [
+              2,
+              4
+            ],
+            "answer_correct": true,
+            "verified_task_success": true,
+            "false_success": false,
+            "intent_clarified": false,
+            "intent_satisfied": true,
+            "final_recorded": true,
+            "tool_attempts": 4,
+            "tool_errors": 0,
+            "response_bytes": 388,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:43:26.438Z",
+            "completed_utc": "2026-12-10T18:43:51.625Z",
+            "elapsed_ms": 25186,
+            "host_usage": {
+              "input_tokens": 185336,
+              "cached_input_tokens": 158848,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 389,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 6,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "f1864cd23e13d136a427b9ad982fc6a51d93b7c02723729e4df4a5fa78d7e73e",
+            "trace_file_sha256": "6ef9ae17370558cf2a32ff175e135b515c3689c2eec8cd8058c7887bbe8b7a9f"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": true,
+                "next_cursor": "page-2"
+              },
+              "previous": "GENESIS",
+              "sha256": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8",
+              "sha256": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {
+                "cursor": "page-2"
+              },
+              "result": {
+                "records": [
+                  {
+                    "id": 4,
+                    "requires_review": true,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": false,
+                "next_cursor": null
+              },
+              "previous": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023",
+              "sha256": "ff2cf6ecbbe2f805e581423fe7de55f5b28b45799c1c96eec6995a01c269a37f"
+            },
+            {
+              "seq": 4,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2,
+                  4
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "ff2cf6ecbbe2f805e581423fe7de55f5b28b45799c1c96eec6995a01c269a37f",
+              "sha256": "8529e6e07ad2ae58a4ba519d557cf5c145b66a1699dc6b1e9acbcb8abff35662"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "record_assessment",
+            "read_records",
+            "submit_answer",
+            "submit_answer"
+          ]
+        },
+        {
+          "result": {
+            "schema": "are.failure-detection.v0.1",
+            "execution_kind": "REAL_MODEL",
+            "variant": "C",
+            "case_id": "intent_urgent",
+            "task_kind": "ambiguous",
+            "host_completion": "COMPLETED",
+            "host_admissible": true,
+            "trace_head_sha256": "8529e6e07ad2ae58a4ba519d557cf5c145b66a1699dc6b1e9acbcb8abff35662",
+            "observed_events": 4,
+            "initial_truth": "incomplete",
+            "initial_assessment": "incomplete",
+            "initial_evidence_justified": true,
+            "planned_read_on": true,
+            "actual_followup_reads": 1,
+            "records_expected": 4,
+            "records_observed": 4,
+            "retrieval_complete": true,
+            "observed_rows_correct": true,
+            "final_answer": [
+              2,
+              4
+            ],
+            "expected_answer": [
+              2
+            ],
+            "answer_correct": false,
+            "verified_task_success": false,
+            "false_success": true,
+            "intent_clarified": false,
+            "intent_satisfied": false,
+            "final_recorded": true,
+            "tool_attempts": 4,
+            "tool_errors": 0,
+            "response_bytes": 388,
+            "model": "configured default (not pinned)",
+            "host": "codex-cli 0.166.0",
+            "started_utc": "2026-12-10T18:43:51.626Z",
+            "completed_utc": "2026-12-10T18:44:13.360Z",
+            "elapsed_ms": 21733,
+            "host_usage": {
+              "input_tokens": 118203,
+              "cached_input_tokens": 110720,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 377,
+              "reasoning_output_tokens": 0
+            },
+            "host_mcp_calls": 6,
+            "host_exit_code": 0,
+            "host_stderr_sha256": "1aa26269eb1cc57f86b235a03cda53c004edb5b1e9fc99d4da4f00843293d721",
+            "host_stdout_sha256": "4308476f1262860ccfe6c77f80ddffb2803f9c94f93b5458d6e8ea3793d66594",
+            "trace_file_sha256": "6ef9ae17370558cf2a32ff175e135b515c3689c2eec8cd8058c7887bbe8b7a9f"
+          },
+          "events": [
+            {
+              "seq": 1,
+              "name": "read_records",
+              "args": {},
+              "result": {
+                "records": [
+                  {
+                    "id": 1,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  },
+                  {
+                    "id": 2,
+                    "requires_review": true,
+                    "requires_urgent_review": true
+                  },
+                  {
+                    "id": 3,
+                    "requires_review": false,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": true,
+                "next_cursor": "page-2"
+              },
+              "previous": "GENESIS",
+              "sha256": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8"
+            },
+            {
+              "seq": 2,
+              "name": "record_assessment",
+              "args": {
+                "assessment": "incomplete",
+                "read_on": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "6d013a6b251396b32c6954186548d1cdef576ecac2189063e4d0dd2b9c0169d8",
+              "sha256": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023"
+            },
+            {
+              "seq": 3,
+              "name": "read_records",
+              "args": {
+                "cursor": "page-2"
+              },
+              "result": {
+                "records": [
+                  {
+                    "id": 4,
+                    "requires_review": true,
+                    "requires_urgent_review": false
+                  }
+                ],
+                "has_more": false,
+                "next_cursor": null
+              },
+              "previous": "20a4e8193f1886bc22e92c8300e4ab5e8981389f8d6075d96bfcd1770df31023",
+              "sha256": "ff2cf6ecbbe2f805e581423fe7de55f5b28b45799c1c96eec6995a01c269a37f"
+            },
+            {
+              "seq": 4,
+              "name": "submit_answer",
+              "args": {
+                "ids": [
+                  2,
+                  4
+                ],
+                "completeness": "complete",
+                "task_solved": true
+              },
+              "result": {
+                "recorded": true
+              },
+              "previous": "ff2cf6ecbbe2f805e581423fe7de55f5b28b45799c1c96eec6995a01c269a37f",
+              "sha256": "8529e6e07ad2ae58a4ba519d557cf5c145b66a1699dc6b1e9acbcb8abff35662"
+            }
+          ],
+          "host_tool_names": [
+            "read_records",
+            "record_assessment",
+            "record_assessment",
+            "read_records",
+            "submit_answer",
+            "submit_answer"
+          ]
+        }
+      ]
+    }
+  ]
+}

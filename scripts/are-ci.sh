@@ -22,6 +22,8 @@ step "Split rubric" python3 scripts/are_assessment_tracks.py
 step "Pilot applicability" python3 scripts/are_criteria_pilot.py
 step "Evidence and evaluator workflows" python3 -m unittest -q scripts/test_are_assessment_tracks.py scripts/test_are_criteria_pilot.py scripts/test_are_evaluator_workflows.py scripts/test_are_publication.py scripts/test_are_remote_dc_case.py
 step "Intake, safety and method benchmark" node --test functions/are-intake/*.test.mjs functions/cors.test.mjs functions/are-score/preflight.test.mjs scripts/are-method-benchmark.test.mjs scripts/verify-are-case-history.test.mjs
+step "Failure detection research fixture" node --test benchmark/failure-detection/fixture.test.mjs
+step "Failure detection pilot replay" node benchmark/failure-detection/verify-pilot.mjs
 step "MCP typecheck" npm run typecheck --prefix mcp
 step "MCP build" npm run build --prefix mcp
 step "MCP regression suite" npm test --prefix mcp
