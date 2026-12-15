@@ -52,3 +52,9 @@ Only prepare a joint submission after interested participants agree on format, c
 - January 18 PST: official CFP deadline; submit independently if authorized and a joint proposal is not ready.
 - January–March: approved, budgeted experimental runs, independent replication, manuscript and dataset preparation.
 - April: present only if accepted; freeze evidence-backed slides and reproducible demo.
+
+## Submission identity and contributor coordination
+
+Prepare a stand-alone technical talk in Liang Rao's personal capacity as the initiator of Agent-Ready Engineering (ARE), with accurate disclosure of his participation in the AAIF working groups and attribution to specific contributors. This is not an official WG session or AAIF endorsement. Jordan has been invited to discuss research and conference collaboration; if he or others agree, jointly refine the proposal before submission. A WG-representative session requires the relevant approval. No co-speaker is presumed.
+
+The official CFP allows a 25-minute technical session with up to three speakers, and asks for technical specificity and the speaker's own expertise rather than templated or marketing content. Panels (and talks with more than two speakers) must name all participants at initial submission; all-male panels are not accepted. A hands-on workshop needs a tested exercise and environment. Review the final abstract personally, verify all claims against pinned artifacts, and recheck CFP rules and deadlines before submitting. Source: https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/
