@@ -86,6 +86,15 @@ Current coordination: [D2 Issue #22](https://github.com/aaif/wg-accuracy-and-rel
 
 These issues are open invitations to collaborate on proposed studies; no owners, authors, budgets or confirmatory results are assigned.
 
+## Executable research preparation
+
+- [Candidate readiness parameter registry v0.1](parameters.v0.1.json): eleven mechanisms across five study families, not validated thresholds.
+- [Pinned evidence inventory](EVIDENCE-INVENTORY.md): historical and external evidence with provenance and limits.
+- [ER-003/004 synthetic controls](fixtures/evidence-recovery-controls.mjs) and [fixed replay outcomes](fixtures/evidence-recovery-controls.expected.json): 26 deterministic checks; no model calls, real host authentication or live effects.
+- [Manuscript methods working draft](manuscript/METHODS-DRAFT.md): provisional methodology and threats to validity.
+
+Run the local research fixture with `node research/fixtures/evidence-recovery-controls.mjs`. A separate research CI workflow replays the checks and validates the registry structure; it neither replaces nor weakens the existing production release gate. Real agent experiments require a frozen study plan, verified oracle, available configurations and approved budget.
+
 ## Open research outputs and publication
 
 Plan one flagship manuscript initially: *Agent-Ready Engineering: An Empirical Framework for Software-Side Agent Reliability* (working title). Scope and claims depend on completed evidence and review. Potential outputs include a protocol, versioned dataset, reproducible code, effect estimates, independent replication reports, and a preprint or peer-reviewed submission. A preprint is not peer review. Publish negative and inconclusive findings.
