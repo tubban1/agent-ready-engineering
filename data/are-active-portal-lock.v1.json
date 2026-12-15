@@ -2,7 +2,7 @@
   "schema": "are.active_portal.lock.v1",
   "baseline_commit": "b3ca13e013bda7c5fcdf36765cf3fb1f30f880d6",
   "files": {
-    "public/index.html": "49260f2ce54ec6c692815c7ea36de58f03ebd5470395d98a364b96f753320254",
+    "public/index.html": "fd2acee3e4901c86a413c0fbbc6db3724a4f5fc2d64f4402855506585a22a175",
     "public/evaluations/index.html": "d9de2163d22c6cc654b35aba858e134a3743fbad06bbaa9edef376eb4015a0f4",
     "public/evaluations/app.js": "0fcfd64cf6707fd9f89ca4a0f071397fe2919625212dcec884fac320c3895503",
     "public/evaluations/i18n.js": "5b46ef50141b4c6b0ca5493eb2b0fef2fc03e0fa606dac9713da610e3b743517",
@@ -10,6 +10,7 @@
     "public/favicon.svg": "cc24d1e6521dd2a0309e54246111861f0c5bd37a808d134bd0b09f7e01fd6771",
     "public/favicon.ico": "bed418077f973860834f0b4f311a22cec0409412856ad3e0122c26efad874b74",
     "public/assets/brand/are_100.webp": "8de78e282ee37c5516c58d0667ddf0c17ad3505dce6c066f34e5e4227dd9af46",
-    "public/evaluations/favicon.svg": "cc24d1e6521dd2a0309e54246111861f0c5bd37a808d134bd0b09f7e01fd6771"
+    "public/evaluations/favicon.svg": "cc24d1e6521dd2a0309e54246111861f0c5bd37a808d134bd0b09f7e01fd6771",
+    "public/research/index.html": "e97699f1799fd2b92b350c12c2cdbd68d66d0d14248979a134eacd92d25c5bdd"
   }
 }

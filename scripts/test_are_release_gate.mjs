@@ -27,7 +27,7 @@ function withFixture(fn) {
 test('clean pinned historical cases allow build', () => withFixture(root => {
   const result = run(root);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /38 baseline paths pinned/);
+  assert.match(result.stdout, /39 baseline paths pinned/);
 }));
 
 test('new case page is blocked even if other evidence is intact', () => withFixture(root => {
@@ -82,4 +82,24 @@ test('historical lock cannot silently switch baseline commit', () => withFixture
 test('retired benchmark assets cannot reappear in deployment',()=>withFixture(root=>{
  const dest=join(root,'public/benchmark/app.js');mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,'old scoring');
  assert.notEqual(run(root).status,0);
+}));
+
+test('research portal page must match its separately pinned active hash', () => withFixture(root => {
+  const path = join(root, 'public/research/index.html');
+  writeFileSync(path, readFileSync(path, 'utf8') + '<p>Unreviewed change</p>');
+  assert.notEqual(run(root).status, 0);
+}));
+
+test('research directory does not authorize arbitrary evidence pages', () => withFixture(root => {
+  const dest = join(root, 'public/research/unreviewed.html');
+  writeFileSync(dest, '<h1>Unreviewed rating</h1>');
+  assert.notEqual(run(root).status, 0);
+}));
+
+test('active lock cannot authorize an arbitrary research route', () => withFixture(root => {
+  const lockPath = join(root, 'data/are-active-portal-lock.v1.json');
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  lock.files['public/research/unreviewed.html'] = 'a'.repeat(64);
+  writeFileSync(lockPath, JSON.stringify(lock));
+  assert.notEqual(run(root).status, 0);
 }));
