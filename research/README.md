@@ -69,6 +69,23 @@ The [Observability & Traceability WG charter](https://github.com/aaif/wg-observa
 
 Current coordination: [D2 Issue #22](https://github.com/aaif/wg-accuracy-and-reliability/issues/22), [proposed question card PR #24](https://github.com/aaif/wg-accuracy-and-reliability/pull/24), [open research invitation](https://github.com/aaif/wg-accuracy-and-reliability/issues/22#issuecomment-7727518063). Participation in this program is independent of formal WG membership or endorsement.
 
+## Research workspace and coordination
+
+- [Study registry and acceptance criteria](STUDIES.md)
+- [Common experimental protocol](PROTOCOL.md) and [study-plan template](study-plan.template.json)
+- [Participation and publication rules](CONTRIBUTING.md) and [contribution ledger template](contribution-ledger.template.csv)
+- [Manuscript and conference preparation](PUBLICATION-AND-CFP.md)
+
+| Study | Coordination issue |
+| --- | --- |
+| ER-001 | [Completeness and silent degradation #82](https://github.com/tubban1/agent-ready-engineering/issues/82) |
+| ER-002 | [Intent and contextual continuity #83](https://github.com/tubban1/agent-ready-engineering/issues/83) |
+| ER-003 | [Evidence identity and unknown delivery #84](https://github.com/tubban1/agent-ready-engineering/issues/84) |
+| ER-004 | [Resume vs. retry #85](https://github.com/tubban1/agent-ready-engineering/issues/85) |
+| ER-005 | [Authorization and effect attribution #86](https://github.com/tubban1/agent-ready-engineering/issues/86) |
+
+These issues are open invitations to collaborate on proposed studies; no owners, authors, budgets or confirmatory results are assigned.
+
 ## Open research outputs and publication
 
 Plan one flagship manuscript initially: *Agent-Ready Engineering: An Empirical Framework for Software-Side Agent Reliability* (working title). Scope and claims depend on completed evidence and review. Potential outputs include a protocol, versioned dataset, reproducible code, effect estimates, independent replication reports, and a preprint or peer-reviewed submission. A preprint is not peer review. Publish negative and inconclusive findings.
