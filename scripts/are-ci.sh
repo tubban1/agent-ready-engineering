@@ -30,7 +30,22 @@ step "Failure detection v0.2 pilot replay" node benchmark/failure-detection/v02/
 step "Shared evidence contract and methodology links" node --test evidence/shared/*.test.mjs
 step "Failure detection v0.3 real pilot replay" node benchmark/failure-detection/v03/verify-real.mjs
 step "Historical claim outcome replay" node benchmark/failure-detection/v03/replay.mjs
-step "Shared evidence vectors" bash -c 'diff -u evidence/shared/vectors.json <(node evidence/shared/vectors.mjs)'
+step "Shared evidence vectors" python3 - <<'PY'
+import difflib
+import subprocess
+import sys
+from pathlib import Path
+
+# Production may not have diff. Compare raw bytes, including the final newline.
+expected = Path("evidence/shared/vectors.json").read_bytes()
+actual = subprocess.check_output(["node", "evidence/shared/vectors.mjs"])
+if actual != expected:
+    sys.stderr.buffer.writelines(difflib.diff_bytes(
+        difflib.unified_diff, expected.splitlines(keepends=True), actual.splitlines(keepends=True),
+        fromfile=b"evidence/shared/vectors.json", tofile=b"generated vectors",
+    ))
+    sys.exit("\nShared evidence vectors differ")
+PY
 step "Failure detection pilot replay" node benchmark/failure-detection/verify-pilot.mjs
 step "MCP typecheck" npm run typecheck --prefix mcp
 step "MCP build" npm run build --prefix mcp
