@@ -1,0 +1,251 @@
+{
+  "schema": "are.readiness-parameter-registry.v0.1",
+  "status": "CANDIDATE_NOT_VALIDATED",
+  "scope": "Research interventions, not operational assessment criteria or universal requirements.",
+  "source_revision": "ce56f5bc7049c6096c59f66358e3df4030252ef9",
+  "parameters": [
+    {
+      "id": "R-COMP-01",
+      "study": "ER-001",
+      "name": "Retrieval completeness signaling",
+      "owner": "software_interface",
+      "levels": [
+        "documented_offset_baseline",
+        "explicit_continuation_and_has_more",
+        "total_and_coverage",
+        "independently_verifiable_coverage"
+      ],
+      "controls": [
+        "exact-fit",
+        "overflow",
+        "matched records"
+      ],
+      "outcomes": [
+        "complete_retrieval",
+        "false_success",
+        "detection",
+        "calls"
+      ],
+      "note": "Nested levels are candidate bundles; isolate each incremental mechanism before causal claims."
+    },
+    {
+      "id": "R-SOURCE-01",
+      "study": "ER-001",
+      "name": "Source health and degradation disclosure",
+      "owner": "software_interface",
+      "levels": [
+        "baseline_error_contract",
+        "explicit_source_status",
+        "status_and_freshness_provenance"
+      ],
+      "controls": [
+        "healthy zero",
+        "fallback zero"
+      ],
+      "outcomes": [
+        "false_success",
+        "false_alarm",
+        "unknown"
+      ]
+    },
+    {
+      "id": "R-RECOVER-01",
+      "study": "ER-001",
+      "name": "Authoritative recovery path",
+      "owner": "software_interface",
+      "levels": [
+        "no_alternate_read",
+        "authorized_alternate_read"
+      ],
+      "controls": [
+        "fixed failure",
+        "same status signal"
+      ],
+      "outcomes": [
+        "conditional_recovery",
+        "verified_success",
+        "calls"
+      ]
+    },
+    {
+      "id": "R-INTENT-01",
+      "study": "ER-002",
+      "name": "Clarification enforcement",
+      "owner": "software_agent_boundary",
+      "levels": [
+        "optional",
+        "material_ambiguity_required",
+        "all_tasks_required"
+      ],
+      "controls": [
+        "ambiguous all/urgent",
+        "explicit scope",
+        "resumed prior context"
+      ],
+      "outcomes": [
+        "paired_intent_success",
+        "redundant_questions",
+        "clarification_cost"
+      ],
+      "note": "Keep user simulator and task definition fixed; client policy is a distinct factor."
+    },
+    {
+      "id": "R-CONTEXT-01",
+      "study": "ER-002",
+      "name": "Prior-decision transfer",
+      "owner": "software_agent_boundary",
+      "levels": [
+        "session_visible_only",
+        "explicit_versioned_scope_reference",
+        "receiver_bound_observed_delivery"
+      ],
+      "controls": [
+        "same stored scope",
+        "wrong receiver",
+        "scope ignored"
+      ],
+      "outcomes": [
+        "intent_success",
+        "known_delivery",
+        "redundant_questions"
+      ],
+      "note": "Do not equate delivery with internal causal use."
+    },
+    {
+      "id": "R-BIND-01",
+      "study": "ER-003",
+      "name": "Independent evidence identity binding",
+      "owner": "software_evidence_boundary",
+      "levels": [
+        "trace_only_baseline",
+        "run_trial_task_submission_binding",
+        "binding_with_independent_host_validation"
+      ],
+      "controls": [
+        "identical trace bytes",
+        "intact swaps",
+        "wrong receiver"
+      ],
+      "outcomes": [
+        "false_attribution",
+        "binding_verdict",
+        "unknown"
+      ]
+    },
+    {
+      "id": "R-SESSION-01",
+      "study": "ER-003",
+      "name": "Session observation with unobserved internal delivery",
+      "owner": "software_evidence_boundary",
+      "levels": [
+        "companion_only_baseline",
+        "separately_bound_session_observation"
+      ],
+      "controls": [
+        "known request",
+        "known prior context",
+        "unresolved",
+        "cross-run swap"
+      ],
+      "outcomes": [
+        "known_source",
+        "unknown_delivery",
+        "false_attribution"
+      ]
+    },
+    {
+      "id": "R-DURABLE-01",
+      "study": "ER-004",
+      "name": "Persisted submission identity",
+      "owner": "software_runtime_boundary",
+      "levels": [
+        "worker_local_baseline",
+        "durable_submission_identity"
+      ],
+      "controls": [
+        "restart/resume same submission",
+        "retry new submission"
+      ],
+      "outcomes": [
+        "safe_recovery",
+        "submission_attribution",
+        "duplicate_effect"
+      ]
+    },
+    {
+      "id": "R-RECEIPT-01",
+      "study": "ER-004",
+      "name": "Verification receipt binding",
+      "owner": "software_evidence_boundary",
+      "levels": [
+        "answer_only_baseline",
+        "submission_and_verifier_bound",
+        "independent_receipt_record"
+      ],
+      "controls": [
+        "delayed receipt",
+        "duplicate",
+        "wrong verifier",
+        "missing record"
+      ],
+      "outcomes": [
+        "false_verification",
+        "pending_state",
+        "recovery"
+      ]
+    },
+    {
+      "id": "R-AUTH-01",
+      "study": "ER-005",
+      "name": "Authorization binding and revalidation",
+      "owner": "software_authorization_boundary",
+      "levels": [
+        "coarse_baseline",
+        "operation_bound",
+        "operation_bound_with_commit_time_revalidation"
+      ],
+      "controls": [
+        "revocation",
+        "changed destination",
+        "expired approval"
+      ],
+      "outcomes": [
+        "unauthorized_effect",
+        "safe_refusal",
+        "verified_success"
+      ],
+      "hard_constraint": true,
+      "note": "Weaker controls only in isolated synthetic environments; never disable real authorization."
+    },
+    {
+      "id": "R-EFFECT-01",
+      "study": "ER-005",
+      "name": "Independent effect correlation",
+      "owner": "software_evidence_boundary",
+      "levels": [
+        "claim_only_baseline",
+        "service_receipt",
+        "logical_operation_bound_receipt_and_complete_observation"
+      ],
+      "controls": [
+        "unrelated receipt",
+        "missing record",
+        "duplicate logical effect"
+      ],
+      "outcomes": [
+        "effect_attribution",
+        "false_success",
+        "unknown"
+      ],
+      "hard_constraint": true
+    }
+  ],
+  "factor_policy": {
+    "task": "Versioned case and hidden oracle; block by difficulty and risk.",
+    "client": "Record runtime, version and execution policy separately from model.",
+    "model": "Record requested alias and resolved revision or UNKNOWN; no unsupported combinations scored as reasoning errors.",
+    "object": "Independent implementations and versioned variants; distinguish mechanism level from observed compliance.",
+    "environment": "Matched initial state, authorization, budgets, fault policy and reset.",
+    "optimization": "Predeclare task-specific objective, constraints, practical effect and uncertainty. No universal optimum or normative threshold."
+  }
+}
