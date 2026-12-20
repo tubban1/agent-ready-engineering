@@ -8,6 +8,11 @@ Investigate how software, interfaces and data affect authorized, reliable, effic
 
 The central question is which software-side readiness mechanisms, individually and in combination, produce practically meaningful improvements under defined tasks, agent clients, models, software objects and environments. Seek task-conditioned minimum, optimal and robust readiness profiles; retain falsifying cases and uncertainty.
 
+## Proposed scope taxonomy (under review)
+
+- [Research Scope & Taxonomy v0.1](research-scope-taxonomy-v0.1.md): five-axis research vocabulary, explicitly separating interaction and communication from assessment perspectives.
+- [Criterion and parameter crosswalk](taxonomy-crosswalk-v0.1.md) and [source audit / revision proposal](taxonomy-review-v0.1.md): non-normative review only; active assessment profiles and historical evidence remain unchanged.
+
 ## Experimental framework
 
 | Dimension | Required characterization |
