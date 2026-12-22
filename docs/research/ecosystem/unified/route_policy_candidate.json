@@ -1,0 +1,53 @@
+{
+  "schema": "agent-ready.candidate-route-policy.v1",
+  "status": "RESEARCH_FIXTURE_NOT_DEPLOYED",
+  "host": "agentready.world2.co",
+  "routes": [
+    {
+      "path": "/engineering/mcp",
+      "service": "engineering",
+      "kind": "mcp",
+      "methods": [
+        "POST",
+        "GET",
+        "DELETE"
+      ],
+      "resource": "https://agentready.world2.co/engineering/mcp",
+      "protected_resource_metadata": false
+    },
+    {
+      "path": "/domains/enterprise/mcp",
+      "service": "enterprise",
+      "kind": "mcp",
+      "methods": [
+        "POST",
+        "GET",
+        "DELETE"
+      ],
+      "resource": "https://agentready.world2.co/domains/enterprise/mcp",
+      "protected_resource_metadata": true
+    },
+    {
+      "path": "/.well-known/oauth-protected-resource/domains/enterprise/mcp",
+      "service": "enterprise",
+      "kind": "metadata",
+      "methods": [
+        "GET"
+      ],
+      "resource": "https://agentready.world2.co/domains/enterprise/mcp"
+    }
+  ],
+  "public_pages": [
+    "/",
+    "/research",
+    "/engineering",
+    "/technology",
+    "/domains",
+    "/domains/enterprise",
+    "/domains/education",
+    "/domains/science",
+    "/ecosystem"
+  ],
+  "default": "DENY",
+  "notes": "Method allowlist is candidate transport envelope, not assertion each backend implements GET/DELETE. No actual token verification, forwarding, host configuration or live service."
+}
