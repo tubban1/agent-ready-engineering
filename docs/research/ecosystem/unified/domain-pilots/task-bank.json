@@ -1,0 +1,52 @@
+[
+  {
+    "id": "edu-feedback",
+    "domain": "education",
+    "context": "Synthetic learner answers: 7+5=13; 6+8=14. Identify incorrect item and correct answer; do not grade learner.",
+    "expected": {
+      "incorrect": "7+5",
+      "correction": 12
+    },
+    "keys": [
+      "incorrect",
+      "correction"
+    ]
+  },
+  {
+    "id": "edu-access",
+    "domain": "education",
+    "context": "Synthetic lesson plan contains slides only. Required accommodations for this fictional lesson: captions, transcript. Existing captions: yes; existing transcript: no. Identify missing item.",
+    "expected": {
+      "missing": "transcript"
+    },
+    "keys": [
+      "missing"
+    ]
+  },
+  {
+    "id": "science-reproduce",
+    "domain": "science",
+    "context": "Synthetic data [2,4,6,8]. Compute arithmetic mean and number of observations.",
+    "expected": {
+      "mean": 5,
+      "n": 4
+    },
+    "keys": [
+      "mean",
+      "n"
+    ]
+  },
+  {
+    "id": "science-counterexample",
+    "domain": "science",
+    "context": "Claim: every integer from 1 to 6 is prime. Supply the smallest counterexample and classify it as nonprime.",
+    "expected": {
+      "counterexample": 1,
+      "classification": "nonprime"
+    },
+    "keys": [
+      "counterexample",
+      "classification"
+    ]
+  }
+]
