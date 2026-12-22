@@ -1,0 +1,24 @@
+{
+  "schema": "are.e00.synthetic.v1",
+  "source": "synthetic test only; no production data",
+  "rows": [
+    {
+      "state": "NEEDS_EVIDENCE",
+      "runs": 2,
+      "missing_version": 1,
+      "missing_source_revision": 1,
+      "full_git_sha": 1,
+      "with_submission": 1,
+      "with_verdict": 0
+    },
+    {
+      "state": "READY_FOR_REVIEW",
+      "runs": 1,
+      "missing_version": 0,
+      "missing_source_revision": 0,
+      "full_git_sha": 1,
+      "with_submission": 1,
+      "with_verdict": 0
+    }
+  ]
+}
