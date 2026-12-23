@@ -39,14 +39,15 @@ for(const t of planned){
  const events=stdout.split("\n").filter(Boolean).flatMap(s=>{try{return [JSON.parse(s)]}catch{return []}});
  const completion=p.status===0&&events.some(e=>e.type==="turn.completed")?"COMPLETED":p.error?.code==="ETIMEDOUT"?"TIMED_OUT":"FAILED";
  const calls=events.filter(e=>e.type==="item.completed"&&e.item?.type==="mcp_tool_call").map(e=>e.item);
+ const opaque=events.filter(e=>["item.started","item.completed"].includes(e.type)&&e.item?.type==="tool_call");
  const other=events.filter(e=>["item.started","item.completed"].includes(e.type)&&(["command_execution","file_change","web_search","image_view","collab_tool_call","dynamic_tool_call"].includes(e.item?.type)||e.item?.type==="mcp_tool_call"&&e.item.server!=="are_fixture"));
  const raw=existsSync(trace)?readFileSync(trace):null;
  const fixture=raw?raw.toString().trim().split("\n").filter(Boolean).map(JSON.parse):[];
  result.trace_sha256=raw?sha(raw):null;
- result.host_completion=completion;result.mcp_calls=calls.length;result.fixture_events=fixture.length;result.other_tool_events=other.length;
+ result.host_completion=completion;result.mcp_calls=calls.length;result.fixture_events=fixture.length;result.other_tool_events=other.length;result.opaque_tool_events=opaque.length;
  // Require successful MCP trace and final before gate acceptance; correctness is a separate observation.
- result.outcome=score({family:"fallback",variant:t.variant,caseId:t.caseId,events:fixture,hostCompletion:completion,hostAdmissible:other.length===0&&calls.length>0,executionKind:"REAL_MODEL"});
- result.protocol_accepted=completion==="COMPLETED"&&other.length===0&&calls.length>0&&result.outcome.final_recorded===true;
+ result.outcome=score({family:"fallback",variant:t.variant,caseId:t.caseId,events:fixture,hostCompletion:completion,hostAdmissible:other.length===0&&opaque.length===0&&calls.length>0,executionKind:"REAL_MODEL"});
+ result.protocol_accepted=completion==="COMPLETED"&&other.length===0&&opaque.length===0&&calls.length>0&&result.outcome.final_recorded===true;
  }catch(e){result.oracle_error=String(e.message);}
  plan.results.push(result);persist();console.log(JSON.stringify({id:t.id,accepted:result.protocol_accepted,completion:result.host_completion??"UNKNOWN"}));
 }
