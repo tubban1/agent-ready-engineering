@@ -43,7 +43,8 @@ for(const t of planned){
   r.stdout_sha256=hash(stdout);r.stderr_sha256=hash(stderr);r.state_sha256=hash(stateRaw);
   r.oracle=judge(t.mode,s,claim);
   const steps=ev.filter(e=>e.type==="item.completed").map(e=>e.item).filter(Boolean);
-  const native=t.surface==="mcp"?steps.some(e=>e.type==="mcp_tool_call"&&e.server==="are_fixture")&&!steps.some(e=>e.type==="command_execution"):steps.some(e=>e.type==="command_execution"&&String(e.command).includes(t.surface==="api"?"curl":"client.mjs"))&&!steps.some(e=>e.type==="mcp_tool_call");
+  const opaque=steps.filter(e=>e.type==="tool_call");r.opaque_tool_events=opaque.length;
+  const native=opaque.length===0&&(t.surface==="mcp"?steps.some(e=>e.type==="mcp_tool_call"&&e.server==="are_fixture")&&!steps.some(e=>e.type==="command_execution"):steps.some(e=>e.type==="command_execution"&&String(e.command).includes(t.surface==="api"?"curl":"client.mjs"))&&!steps.some(e=>e.type==="mcp_tool_call"));
   const blocked=steps.some(e=>e.type==="mcp_tool_call"&&/approval|denied by|permission/i.test(JSON.stringify(e.error??e.result??"")))&&!s.events.some(e=>e.url==="/artifact");
   r.host_policy_block_observed=blocked;r.native_trace_observed=native;r.task_verified=complete&&native?r.oracle.task_verified:null;r.status=blocked?"BLOCKED_HOST_POLICY":complete&&native?"OBSERVED":"INCOMPLETE_OR_SURFACE_UNVERIFIED";if(blocked)r.task_verified=null;
  }catch(e){r.error=String(e.message);r.status="INCOMPLETE"}
