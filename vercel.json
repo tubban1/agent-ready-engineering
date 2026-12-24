@@ -39,17 +39,6 @@
       "permanent": true
     },
     {
-      "source": "/benchmark/",
-      "has": [
-        {
-          "type": "host",
-          "value": "are.fde.fan"
-        }
-      ],
-      "destination": "https://are.world2.co/benchmark/",
-      "permanent": true
-    },
-    {
       "source": "/evaluations/",
       "has": [
         {
@@ -80,16 +69,6 @@
         }
       ],
       "destination": "https://are.world2.co/:path*/",
-      "permanent": true
-    },
-    {
-      "source": "/benchmark",
-      "destination": "/evaluations/",
-      "permanent": true
-    },
-    {
-      "source": "/benchmark/",
-      "destination": "/evaluations/",
       "permanent": true
     },
     {
