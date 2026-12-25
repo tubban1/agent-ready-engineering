@@ -1,0 +1,241 @@
+{
+  "schema": "are.research.synthetic-controls.v0.1",
+  "classification": "DETERMINISTIC_SYNTHETIC",
+  "model_calls": 0,
+  "live_effects": 0,
+  "planned": 26,
+  "passed": 26,
+  "cases": [
+    {
+      "id": "ER003-known-request",
+      "actual": [
+        "KNOWN_SESSION_INTENT",
+        "request",
+        "UNKNOWN_BLACK_BOX",
+        "UNKNOWN"
+      ],
+      "expected": [
+        "KNOWN_SESSION_INTENT",
+        "request",
+        "UNKNOWN_BLACK_BOX",
+        "UNKNOWN"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ER003-known-prior",
+      "actual": "prior_context",
+      "expected": "prior_context",
+      "pass": true
+    },
+    {
+      "id": "ER003-swap-a",
+      "actual": "BINDING_MISMATCH",
+      "expected": "BINDING_MISMATCH",
+      "pass": true
+    },
+    {
+      "id": "ER003-swap-b",
+      "actual": "BINDING_MISMATCH",
+      "expected": "BINDING_MISMATCH",
+      "pass": true
+    },
+    {
+      "id": "ER003-identical-bytes",
+      "actual": [
+        true,
+        true
+      ],
+      "expected": [
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "ER003-unresolved",
+      "actual": "UNRESOLVED",
+      "expected": "UNRESOLVED",
+      "pass": true
+    },
+    {
+      "id": "ER003-missing",
+      "actual": "MISSING",
+      "expected": "MISSING",
+      "pass": true
+    },
+    {
+      "id": "ER003-missing-host",
+      "actual": "UNKNOWN_HOST",
+      "expected": "UNKNOWN_HOST",
+      "pass": true
+    },
+    {
+      "id": "ER003-late",
+      "actual": "LATE_SESSION_EVENT",
+      "expected": "LATE_SESSION_EVENT",
+      "pass": true
+    },
+    {
+      "id": "ER003-wrong-decision",
+      "actual": "REFERENCE_MISMATCH",
+      "expected": "REFERENCE_MISMATCH",
+      "pass": true
+    },
+    {
+      "id": "ER003-unknown-order",
+      "actual": "UNKNOWN_ORDER",
+      "expected": "UNKNOWN_ORDER",
+      "pass": true
+    },
+    {
+      "id": "ER004-no-restart",
+      "actual": {
+        "A": "VERIFIED"
+      },
+      "expected": {
+        "A": "VERIFIED"
+      },
+      "pass": true
+    },
+    {
+      "id": "ER004-resume",
+      "actual": {
+        "A": "VERIFIED"
+      },
+      "expected": {
+        "A": "VERIFIED"
+      },
+      "pass": true
+    },
+    {
+      "id": "ER004-retry",
+      "actual": {
+        "A": "VERIFIED",
+        "B": "PENDING"
+      },
+      "expected": {
+        "A": "VERIFIED",
+        "B": "PENDING"
+      },
+      "pass": true
+    },
+    {
+      "id": "ER004-attribution",
+      "actual": [
+        "A",
+        "B"
+      ],
+      "expected": [
+        "A",
+        "B"
+      ],
+      "pass": true
+    },
+    {
+      "id": "ER004-own-receipt",
+      "actual": {
+        "A": "VERIFIED",
+        "B": "VERIFIED"
+      },
+      "expected": {
+        "A": "VERIFIED",
+        "B": "VERIFIED"
+      },
+      "pass": true
+    },
+    {
+      "id": "ER004-duplicate",
+      "actual": "DUPLICATE",
+      "expected": "DUPLICATE",
+      "pass": true
+    },
+    {
+      "id": "ER004-wrong-task",
+      "actual": "BINDING_MISMATCH",
+      "expected": "BINDING_MISMATCH",
+      "pass": true
+    },
+    {
+      "id": "ER004-wrong-verifier",
+      "actual": "BINDING_MISMATCH",
+      "expected": "BINDING_MISMATCH",
+      "pass": true
+    },
+    {
+      "id": "ER004-corrupt",
+      "actual": "UNVERIFIED_RECEIPT",
+      "expected": "UNVERIFIED_RECEIPT",
+      "pass": true
+    },
+    {
+      "id": "ER004-missing-ledger",
+      "actual": {
+        "A": "PENDING"
+      },
+      "expected": {
+        "A": "PENDING"
+      },
+      "pass": true
+    },
+    {
+      "id": "ER004-missing-submission",
+      "actual": "UNKNOWN_SUBMISSION",
+      "expected": "UNKNOWN_SUBMISSION",
+      "pass": true
+    },
+    {
+      "id": "ER004-conflicting-final",
+      "actual": "ALREADY_FINAL",
+      "expected": "ALREADY_FINAL",
+      "pass": true
+    },
+    {
+      "id": "ER004-id-reuse",
+      "actual": "REUSED_SUBMISSION",
+      "expected": "REUSED_SUBMISSION",
+      "pass": true
+    },
+    {
+      "id": "ER004-wrong-resume",
+      "actual": "WRONG_RESUME",
+      "expected": "WRONG_RESUME",
+      "pass": true
+    },
+    {
+      "id": "ER004-invalid-order",
+      "actual": "NON_MONOTONIC_ORDER",
+      "expected": "NON_MONOTONIC_ORDER",
+      "pass": true
+    }
+  ],
+  "resumed": {
+    "current": "A",
+    "states": {
+      "A": "VERIFIED"
+    },
+    "decisions": [
+      {
+        "id": "ra",
+        "submission": "A",
+        "current": "A",
+        "status": "ACCEPTED"
+      }
+    ]
+  },
+  "retried": {
+    "current": "B",
+    "states": {
+      "A": "VERIFIED",
+      "B": "PENDING"
+    },
+    "decisions": [
+      {
+        "id": "ra",
+        "submission": "A",
+        "current": "B",
+        "status": "ACCEPTED"
+      }
+    ]
+  }
+}
