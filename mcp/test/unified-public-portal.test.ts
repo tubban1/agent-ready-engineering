@@ -38,15 +38,17 @@ test("unified UI uses scoped assessment launcher and does not expose unpublished
  assert.match(html,/id="submitForm"/);
  assert.match(html,/id="detailDialog"/);
 });
-test("old benchmark links redirect to unified portal without deleting creator report query params",()=>{
+test("retired benchmark web entry is absent; canonical evaluation portal stays linked",()=>{
  const config=JSON.parse(source("vercel.json"));
- for(const path of ["/benchmark","/benchmark/"]){
-  const rule=config.redirects.find((r:{source:string;has?:unknown})=>r.source===path&&!r.has);
-  assert.ok(rule,path);
-  assert.equal(rule.destination,"/evaluations/");
-  assert.equal(rule.permanent,true);
+ const routes=[...(config.redirects||[]),...(config.rewrites||[])];
+ for(const rule of routes){
+  assert.doesNotMatch(rule.source,/^\/benchmark(?:\/|$)/,"do not restore retired benchmark alias");
  }
+ assert.equal(existsSync(resolve(root,"public/benchmark")),false);
+ assert.equal(existsSync(resolve(root,"public/benchmark.html")),false);
+ assert.ok(existsSync(resolve(root,"public/evaluations/index.html")));
  assert.match(source("public/index.html"),/href="\/evaluations\/#preflight"/);
+ assert.match(source("public/evaluations/app.js"),/new URLSearchParams\(location.search\)/);
 });
 test("publication projection excludes internal local projects, batches and unreviewed narratives",()=>{
  const sql=source("functions/are-reports/index.mjs");
