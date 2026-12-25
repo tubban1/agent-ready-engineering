@@ -59,3 +59,8 @@ test("publication projection excludes internal local projects, batches and unrev
  assert.match(sql,/'internal_batches_exposed',false/);
  assert.doesNotMatch(sql,/FROM are_eval\.batches/);
 });
+
+test("shared implementation path references umbrella without a new endpoint",()=>{
+ assert.ok(source("public/index.html").includes("https://agentready.world2.co/methodology/"));
+ assert.ok(source("mcp/src/server.ts").includes("https://agentready.world2.co/methodology/"));
+});
