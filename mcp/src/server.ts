@@ -22,6 +22,7 @@ export const SERVER_NAME = "are";
 export const SERVER_VERSION = "0.16.0";
 
 const BASE_INSTRUCTIONS = [
+  "For shared supply-side implementation, local mixed-resource profiles and task/evidence cards use https://agentready.world2.co/methodology/. This is candidate planning guidance, not an ARE evidence profile. Keep private resources in the authorized host; no upload is required.",
   "ARE — Agent-Ready Engineering. Canonical service: https://are.world2.co/mcp. The current MCP product profile uses 32 version-pinned criteria, evidence protocol V5.5. Other product objects have a separate experimental native profile; adopter governance has a 23-rule offline pilot. None is certification.",
   "Working ARE specification S01–S10 is available through are_list_documents and are_get_document. English is canonical; Chinese is informative. These documents are working drafts, not a new profile or certification.",
   "For engineering new software, read ARE-D01 multilayer architecture and ARE-D02 developer guide through are_get_document. Local developer evidence is not an official assessment finding.",

@@ -2,7 +2,7 @@
   "schema": "are.active_portal.lock.v1",
   "baseline_commit": "b3ca13e013bda7c5fcdf36765cf3fb1f30f880d6",
   "files": {
-    "public/index.html": "68ae3ea98578618719cf857902022ca5df39f08f67e75ff4321b8fadc9aca7e6",
+    "public/index.html": "a73479beaf9d39a8350e3dcd842c9e4d81694d0b04ace1b8d5b96ada1a4a3930",
     "public/evaluations/index.html": "d9de2163d22c6cc654b35aba858e134a3743fbad06bbaa9edef376eb4015a0f4",
     "public/evaluations/app.js": "0fcfd64cf6707fd9f89ca4a0f071397fe2919625212dcec884fac320c3895503",
     "public/evaluations/i18n.js": "5b46ef50141b4c6b0ca5493eb2b0fef2fc03e0fa606dac9713da610e3b743517",
