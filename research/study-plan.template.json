@@ -1,0 +1,48 @@
+{
+  "schema": "are.study-plan.v0.1-draft",
+  "status": "DRAFT_NOT_PREREGISTERED",
+  "study_id": null,
+  "plan_revision": null,
+  "hypothesis": null,
+  "prior_evidence_refs": [],
+  "population": null,
+  "unit": null,
+  "primary_estimand": null,
+  "minimum_practical_effect": null,
+  "sample_size_justification": null,
+  "uncertainty_method": null,
+  "multiplicity_policy": null,
+  "allocation": null,
+  "seed_policy": null,
+  "exclusions": null,
+  "missing_data_policy": null,
+  "safety_stop": null,
+  "negative_result_policy": null,
+  "task_fixtures": [],
+  "agent_clients": [],
+  "models": [],
+  "objects": [],
+  "readiness_parameters": [],
+  "environment": {
+    "authorization_ref": null,
+    "budget_ref": null,
+    "initial_state_ref": null,
+    "reset_policy": null,
+    "fault_schedule_ref": null
+  },
+  "conditions": [],
+  "planned_trials": [],
+  "oracle": {
+    "implementation_ref": null,
+    "independence": null,
+    "hidden_reference_ref": null,
+    "positive_negative_controls": []
+  },
+  "analysis_ref": null,
+  "artifact_manifest_ref": null,
+  "review": {
+    "reviewed_by": [],
+    "frozen_commit": null
+  },
+  "amendments": []
+}
