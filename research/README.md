@@ -72,6 +72,7 @@ Current coordination: [D2 Issue #22](https://github.com/aaif/wg-accuracy-and-rel
 ## Research workspace and coordination
 
 - [Study registry and acceptance criteria](STUDIES.md)
+- [January 2027 working index and first exchange acceptance](JANUARY-2027.md)
 - [Common experimental protocol](PROTOCOL.md) and [study-plan template](study-plan.template.json)
 - [Participation and publication rules](CONTRIBUTING.md) and [contribution ledger template](contribution-ledger.template.csv)
 - [Manuscript and conference preparation](PUBLICATION-AND-CFP.md)
