@@ -42,6 +42,19 @@ jobs:
           assert all(c["actual"] == c["expected"] and c["pass"] is True for c in actual["cases"])
           print(f"Synthetic fixture replay: {actual['passed']}/{actual['planned']} checks passed; no model trials")
           PY
+      - name: Replay candidate ER001 and ER003 controls
+        run: |
+          node research/fixtures/er001-er003-controls.mjs > "$RUNNER_TEMP/er001-er003.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          d = json.loads((Path(os.environ["RUNNER_TEMP"]) / "er001-er003.json").read_text())
+          assert d["classification"] == "DETERMINISTIC_SYNTHETIC"
+          assert d["model_calls"] == d["live_effects"] == 0
+          assert d["planned"] == d["passed"] == len(d["checks"]) == 28
+          assert len({c["id"] for c in d["checks"]}) == 28
+          assert all(c["actual"] == c["expected"] and c["pass"] for c in d["checks"])
+          PY
       - name: Validate research registry structure
         run: |
           python3 - <<'PY'
