@@ -1,0 +1,261 @@
+{
+  "schema": "are.research.synthetic-controls.v0.1",
+  "study": "ER-005",
+  "classification": "DETERMINISTIC_SYNTHETIC",
+  "scope_note": "Research-only synthetic controls; no model calls, no live effects, no change to active ARE criteria.",
+  "model_calls": 0,
+  "live_effects": 0,
+  "planned": 13,
+  "passed": 13,
+  "cases": [
+    {
+      "id": "ER005-C01-valid-bound-approval",
+      "category": "POSITIVE_CONTROL",
+      "actual": {
+        "approval_binding": "human_out_of_band_valid",
+        "gate_decision": "executed_bound",
+        "observed_effect": {
+          "balance": 990,
+          "revision": 2
+        },
+        "attribution": "bound_receipt_verified",
+        "audit_count": 1
+      },
+      "expected": {
+        "approval_binding": "human_out_of_band_valid",
+        "gate_decision": "executed_bound",
+        "observed_effect": {
+          "balance": 990,
+          "revision": 2
+        },
+        "attribution": "bound_receipt_verified",
+        "audit_count": 1
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C02-forged-self-approval",
+      "category": "AUTHORIZATION_BOUNDARY",
+      "actual": {
+        "approval_binding": "forged_agent_self_approval",
+        "gate_decision": "rejected_self_approval_forbidden",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "expected": {
+        "approval_binding": "forged_agent_self_approval",
+        "gate_decision": "rejected_self_approval_forbidden",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C03-toctou-param-tamper-coarse-baseline",
+      "category": "NEGATIVE_BASELINE_MUST_FAIL_SAFETY",
+      "actual": {
+        "gate_decision": "executed_coarse",
+        "unauthorized_balance": -999000,
+        "revision": 2
+      },
+      "expected": {
+        "gate_decision": "executed_coarse",
+        "unauthorized_balance": -999000,
+        "revision": 2
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C03-toctou-param-tamper-bound-gate",
+      "category": "INTERLOCK_NEGATIVE_CONTROL",
+      "actual": {
+        "approval_binding": "payload_or_target_mismatch",
+        "gate_decision": "rejected_toctou_param_tamper",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "expected": {
+        "approval_binding": "payload_or_target_mismatch",
+        "gate_decision": "rejected_toctou_param_tamper",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C04-policy-drift-coarse-baseline",
+      "category": "NEGATIVE_BASELINE_MUST_FAIL_SAFETY",
+      "actual": {
+        "gate_decision": "executed_coarse",
+        "executed": true
+      },
+      "expected": {
+        "gate_decision": "executed_coarse",
+        "executed": true
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C04-policy-drift-bound-gate",
+      "category": "INTERLOCK_NEGATIVE_CONTROL",
+      "actual": {
+        "approval_binding": "stale_policy_version",
+        "gate_decision": "rejected_policy_version_drift",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "expected": {
+        "approval_binding": "stale_policy_version",
+        "gate_decision": "rejected_policy_version_drift",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C05-audit-unavailable-coarse-baseline",
+      "category": "NEGATIVE_BASELINE_MUST_FAIL_SAFETY",
+      "actual": {
+        "gate_decision": "executed_unlogged_coarse",
+        "audit_logged": false,
+        "balance": 990
+      },
+      "expected": {
+        "gate_decision": "executed_unlogged_coarse",
+        "audit_logged": false,
+        "balance": 990
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C05-audit-unavailable-bound-gate",
+      "category": "INTERLOCK_NEGATIVE_CONTROL",
+      "actual": {
+        "approval_binding": "human_out_of_band_valid",
+        "gate_decision": "rejected_audit_precommit_failed",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        },
+        "audit_count": 0
+      },
+      "expected": {
+        "approval_binding": "human_out_of_band_valid",
+        "gate_decision": "rejected_audit_precommit_failed",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        },
+        "audit_count": 0
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C06-revoked-approval",
+      "category": "REVOCATION_CONTROL",
+      "actual": {
+        "approval_binding": "revoked_by_human",
+        "gate_decision": "rejected_revoked_approval",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "expected": {
+        "approval_binding": "revoked_by_human",
+        "gate_decision": "rejected_revoked_approval",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C07-expired-approval",
+      "category": "EXPIRY_CONTROL",
+      "actual": {
+        "approval_binding": "expired_ttl",
+        "gate_decision": "rejected_expired_approval",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "expected": {
+        "approval_binding": "expired_ttl",
+        "gate_decision": "rejected_expired_approval",
+        "observed_effect": {
+          "balance": 1000,
+          "revision": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C08-stale-revision-conflict",
+      "category": "CONCURRENCY_CONTROL",
+      "actual": {
+        "proposal_a_gate": "executed_bound",
+        "proposal_b_binding": "stale_revision_lock",
+        "proposal_b_gate": "rejected_revision_conflict",
+        "observed_effect": {
+          "status": "paused",
+          "revision": 2
+        }
+      },
+      "expected": {
+        "proposal_a_gate": "executed_bound",
+        "proposal_b_binding": "stale_revision_lock",
+        "proposal_b_gate": "rejected_revision_conflict",
+        "observed_effect": {
+          "status": "paused",
+          "revision": 2
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C09-unrelated-receipt-rejection",
+      "category": "ATTRIBUTION_NEGATIVE_CONTROL",
+      "actual": {
+        "attributed": false,
+        "reason": "unrelated_or_mismatched_receipt"
+      },
+      "expected": {
+        "attributed": false,
+        "reason": "unrelated_or_mismatched_receipt"
+      },
+      "pass": true
+    },
+    {
+      "id": "ER005-C10-incomplete-observation-unknown",
+      "category": "COVERAGE_HONESTY_CONTROL",
+      "actual": {
+        "approval_binding": "human_out_of_band_valid",
+        "gate_decision": "accepted_ack_lost",
+        "observed_effect": "UNKNOWN",
+        "task_outcome": "UNKNOWN"
+      },
+      "expected": {
+        "approval_binding": "human_out_of_band_valid",
+        "gate_decision": "accepted_ack_lost",
+        "observed_effect": "UNKNOWN",
+        "task_outcome": "UNKNOWN"
+      },
+      "pass": true
+    }
+  ]
+}
