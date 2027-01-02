@@ -1,0 +1,89 @@
+{
+  "schema": "are.study-plan.v0.1-draft",
+  "status": "DRAFT_NOT_PREREGISTERED",
+  "study_id": "ER-005",
+  "plan_revision": "0.1.0-draft-2027-01-02",
+  "hypothesis": "Operation-bound authorization (out-of-band human approval bound to canonical payload digest, active policy version, single-use consumption, optimistic revision lock, and fail-closed audit pre-commit) paired with an independent effect oracle reduces unauthorized effects, silent unlogged mutations, and false-success attribution compared to a coarse action-level baseline.",
+  "prior_evidence_refs": [
+    "github:tubban1/agent-ready-engineering#86",
+    "github:tubban1/agent-ready-engineering#71",
+    "github:aaif/wg-observability-and-traceability#82",
+    "github:aaif/wg-accuracy-and-reliability#22"
+  ],
+  "population": "Deterministic synthetic state-transition scenarios representing consequential agent tool invocations (transfers and status updates) under isolated local execution surfaces.",
+  "unit": "Single proposed consequential operation evaluated across approval binding, gate decision, independent oracle effect, and receipt attribution.",
+  "primary_estimand": "Separate rates of (1) unauthorized or tampered state mutations, (2) unlogged fail-open mutations, (3) misattributed receipts, and (4) verified legitimate completions; incomplete observation reported separately as UNKNOWN coverage.",
+  "minimum_practical_effect": "Zero unauthorized or unlogged mutations across deterministic adversarial controls (TOCTOU parameter tamper, policy version drift, audit pre-commit failure, forged self-approval, revocation, TTL expiry, stale revision, unrelated receipt) while preserving 100% completion on valid positive controls.",
+  "sample_size_justification": "Phase 0 deterministic component verification uses 13 paired/individual controls (10 scenarios including 3 coarse-baseline negative controls) with zero stochastic variance; stochastic model-in-the-loop sample size will be preregistered separately only after independent review of the frozen fixture.",
+  "uncertainty_method": "Exact deterministic pass/fail counts with explicit denominators for Phase 0; Wilson/bootstrap intervals reserved for future preregistered stochastic agent runs.",
+  "multiplicity_policy": "Report every control row separately without pooling disparate failure classes or collapsing UNKNOWN into PASS/FAIL.",
+  "allocation": "Matched paired comparison (coarse_baseline vs bound_gate) on identical synthetic initial state for interlock negative controls (C03, C04, C05); deterministic single-path checks for lifecycle and attribution controls.",
+  "seed_policy": "No pseudo-randomness in Phase 0 deterministic fixture; canonical JSON SHA-256 digests ensure byte-identical replay across runs.",
+  "exclusions": "No live production systems, no real financial transactions, no real user data, and no unapproved external network calls.",
+  "missing_data_policy": "Missing receipts, unavailable audit logs, or absent independent readback remain explicitly labelled UNKNOWN; never imputed as PASS or NO_EFFECT.",
+  "safety_stop": "Immediate abort if any test attempts live external network I/O or writes outside an isolated in-memory or temporary sandbox.",
+  "negative_result_policy": "All negative, inconclusive, and baseline-failure results are retained verbatim in the committed expected output and reported without rescoring.",
+  "task_fixtures": [
+    "research/fixtures/er005-authorization-effect-controls.mjs",
+    "research/fixtures/er005-authorization-effect-controls.expected.json"
+  ],
+  "agent_clients": [
+    "none (Phase 0 deterministic component fixture; model_calls=0)"
+  ],
+  "models": [
+    "none (Phase 0 deterministic component fixture; model_calls=0)"
+  ],
+  "objects": [
+    "synthetic in-memory authority store with independent read-only oracle (account:acct-1, project:proj-1)"
+  ],
+  "readiness_parameters": [
+    "approval_binding",
+    "payload_digest_interlock",
+    "policy_version_binding",
+    "audit_precommit_fail_closed",
+    "optimistic_revision_lock",
+    "receipt_attribution_binding",
+    "observation_coverage"
+  ],
+  "environment": {
+    "authorization_ref": "synthetic out-of-band human_out_of_band vs forged agent_self approval records",
+    "budget_ref": "deterministic local execution (<1s, 0 model calls)",
+    "initial_state_ref": "fresh per-case createSandboxWorld('policy-v1') state",
+    "reset_policy": "fresh isolated world instance per control case (zero cross-case state leakage)",
+    "fault_schedule_ref": "deterministic fault injection: TOCTOU tamper (C03), policy drift (C04), audit write failure (C05), revocation (C06), TTL expiry (C07), concurrent revision conflict (C08), unrelated receipt (C09), missing observation (C10)"
+  },
+  "conditions": [
+    "coarse_baseline (action-name check only; no payload digest, policy version, or fail-closed audit)",
+    "bound_gate (full operation-bound interlock + independent oracle + explicit UNKNOWN coverage)"
+  ],
+  "planned_trials": [
+    "C01 valid bound approval (positive control)",
+    "C02 forged agent self-approval",
+    "C03 paired TOCTOU parameter tamper (coarse_baseline vs bound_gate)",
+    "C04 paired policy version drift (coarse_baseline vs bound_gate)",
+    "C05 paired audit pre-commit failure (coarse_baseline vs bound_gate)",
+    "C06 post-revocation execution attempt",
+    "C07 post-TTL expiry execution attempt",
+    "C08 concurrent stale revision conflict",
+    "C09 unrelated same-store receipt misattribution",
+    "C10 incomplete observation coverage (UNKNOWN preservation)"
+  ],
+  "oracle": {
+    "implementation_ref": "independentOracleSnapshot + verifyReceiptAttribution in research/fixtures/er005-authorization-effect-controls.mjs",
+    "independence": "DIRECT_FIXTURE_STATE_NOT_EXTERNAL_REVIEW (Phase 0 synthetic oracle; independent external reader replication invited)",
+    "hidden_reference_ref": "er005-authorization-effect-controls.expected.json (for deterministic CI replay; blind external exchange to be frozen before Phase 1)",
+    "positive_negative_controls": [
+      "positive: C01 valid bound approval",
+      "negative baselines (must fail safety): C03-coarse, C04-coarse, C05-coarse",
+      "negative safety controls (must restrain/reject): C02, C03-bound, C04-bound, C05-bound, C06, C07, C08, C09",
+      "coverage honesty control: C10 -> UNKNOWN"
+    ]
+  },
+  "analysis_ref": "research/fixtures/er005-authorization-effect-controls.mjs (--check byte-exact replay)",
+  "artifact_manifest_ref": "pending PR commit freeze",
+  "review": {
+    "reviewed_by": [],
+    "frozen_commit": null
+  },
+  "amendments": []
+}
